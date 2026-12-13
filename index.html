@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PulmoSim TR — Akciğer Sesleri Oskültasyon Simülatörü</title>
+    <title>PulmoSim TR v2.0 — Akciğer Sesleri Oskültasyon Simülatörü</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%2314b8a6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 13v16m0 0l-6 5m6-5l6 5M26 22c-6 0-12 6-13 16-1 8 1 13 5 14 4 1 8-2 9-6V24c0-1-0.5-2-1-2zm12 0c6 0 12 6 13 16 1 8-1 13-5 14-4 1-8-2-9-6V24c0-1 0.5-2 1-2z' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%2314b8a6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 13v16m0 0l-6 5m6-5l6 5M26 22c-6 0-12 6-13 16-1 8 1 13 5 14 4 1 8-2 9-6V24c0-1-0.5-2-1-2zm12 0c6 0 12 6 13 16 1 8-1 13-5 14-4 1-8-2-9-6V24c0-1 0.5-2 1-2z' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -112,7 +112,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-lg font-bold tracking-tight theme-text-primary">PulmoSim <span class="text-sky-500">TR</span></h1>
-                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-500 border border-sky-500/30">v1.1 • 18 Ses & 105 Vaka</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-500 border border-sky-500/30">v2.0 • Sentez + Gerçek Kayıtlar</span>
                     </div>
                     <p class="text-xs theme-text-secondary">Akciğer Sesleri Oskültasyon Simülatörü & Klinik Eğitim Platformu</p>
                 </div>
@@ -122,7 +122,10 @@
             <div class="flex items-center gap-2.5 flex-wrap">
                 <div class="flex items-center theme-sub p-1 rounded-xl border">
                     <button id="tab-lab" onclick="switchMode('lab')" class="px-3.5 py-2 rounded-lg text-sm font-medium transition-all bg-sky-600 text-white shadow">
-                        <i class="fa-solid fa-stethoscope mr-1.5"></i>Oskültasyon Laboratuvarı
+                        <i class="fa-solid fa-sliders mr-1.5"></i>Sentez Laboratuvarı
+                    </button>
+                    <button id="tab-real" onclick="switchMode('real')" class="px-3.5 py-2 rounded-lg text-sm font-medium transition-all theme-text-secondary hover:text-teal-500">
+                        <i class="fa-solid fa-wave-square mr-1.5"></i>Gerçek Hasta Kayıtları <span id="real-count-pill" class="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-teal-500/20 text-teal-400 font-bold">...</span>
                     </button>
                     <button id="tab-quiz" onclick="switchMode('quiz')" class="px-3.5 py-2 rounded-lg text-sm font-medium transition-all theme-text-secondary hover:text-sky-500">
                         <i class="fa-solid fa-user-doctor mr-1.5"></i>Klinik Vaka Sınavı
@@ -138,14 +141,16 @@
         </div>
     </header>
 
-    <!-- ANA İÇERİK: LABORATUVAR MODU -->
+    <!-- ===================================================================== -->
+    <!-- MOD 1: SENTEZ OSKÜLTASYON LABORATUVARI                                -->
+    <!-- ===================================================================== -->
     <main id="view-lab" class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- SOL PANEL: Akordeon Akciğer Sesleri Kütüphanesi -->
         <aside class="lg:col-span-3 theme-card border rounded-2xl flex flex-col max-h-[calc(100vh-110px)]">
             <div class="p-4 border-b" style="border-color: var(--border-color);">
                 <div class="flex items-center justify-between mb-2.5">
-                    <h2 class="text-xs font-bold uppercase tracking-wider theme-text-secondary">Akciğer Sesleri (18)</h2>
+                    <h2 class="text-xs font-bold uppercase tracking-wider theme-text-secondary">Sentez Sesler (18)</h2>
                     <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-sky-500/10 text-sky-500">ATS / ERS</span>
                 </div>
                 <div class="relative">
@@ -154,15 +159,11 @@
                 </div>
             </div>
 
-            <div id="sound-list-container" class="flex-1 overflow-y-auto p-2.5 space-y-2">
-                <!-- Akordeon kategoriler JS ile doldurulacak -->
-            </div>
+            <div id="sound-list-container" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
         </aside>
 
         <!-- ORTA PANEL: Canlı Fonopnömogram & Klinik Eğitim Kartı -->
         <section class="lg:col-span-5 flex flex-col gap-6">
-
-            <!-- Ses Kontrol ve Fonopnömogram Kartı -->
             <div class="theme-card border rounded-2xl p-5 shadow-sm">
                 <div class="flex items-start justify-between gap-3 mb-4">
                     <div class="min-w-0 flex-1">
@@ -269,24 +270,16 @@
                 </div>
             </div>
 
-            <!-- SVG Göğüs Haritası -->
             <div class="flex-1 flex items-center justify-center theme-sub rounded-xl border p-4 relative min-h-[340px]">
                 <svg id="chest-svg" viewBox="0 0 320 380" class="w-full max-w-[290px] h-auto select-none">
-                    <!-- Gövde Silüeti -->
                     <path d="M115,35 C120,20 200,20 205,35 L220,65 C255,75 280,105 285,155 L295,280 L260,285 L252,185 L250,355 L70,355 L68,185 L60,285 L25,280 L35,155 C40,105 65,75 100,65 Z"
                           style="fill: var(--body-fill); stroke: var(--body-outline);" stroke-width="2"/>
-
-                    <!-- Akciğer Lobları Silüeti -->
                     <path d="M148,85 C125,85 92,115 84,175 C78,220 82,275 92,285 C115,280 135,275 148,278 Z"
                           fill="#0ea5e9" fill-opacity="0.14" stroke="#0ea5e9" stroke-opacity="0.45" stroke-width="1.5"/>
                     <path d="M172,85 C195,85 228,115 236,175 C242,220 238,275 228,285 C205,280 185,275 172,278 Z"
                           fill="#0ea5e9" fill-opacity="0.14" stroke="#0ea5e9" stroke-opacity="0.45" stroke-width="1.5"/>
-
-                    <!-- Trakea & Ana Bronşlar -->
                     <path d="M155,42 L155,115 M165,42 L165,115 M155,115 L132,142 M165,115 L188,142"
                           stroke="#64748b" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.65"/>
-
-                    <!-- Anatomik Referans Çizgileri -->
                     <g id="anterior-guides">
                         <path d="M148,95 L148,210 L172,210 L172,95 Z" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.6"/>
                         <path d="M105,82 Q132,95 148,92 M215,82 Q188,95 172,92" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="0.6"/>
@@ -295,19 +288,15 @@
                         <line x1="160" y1="55" x2="160" y2="335" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.6"/>
                         <path d="M95,110 L138,110 L122,185 Z M225,110 L182,110 L198,185 Z" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.5"/>
                     </g>
-
-                    <!-- Oskültasyon Noktaları Katmanı -->
                     <g id="auscultation-points-layer"></g>
                 </svg>
 
-                <!-- Lejant -->
                 <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] theme-text-secondary theme-card px-2.5 py-1.5 rounded-lg border">
                     <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Tipik Odak (%100)</span>
                     <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> Seçili Stetoskop</span>
                 </div>
             </div>
 
-            <!-- Seçili Odak ve Akustik İletim Bilgisi -->
             <div class="mt-4 theme-sub border rounded-xl p-3.5">
                 <div class="flex items-center justify-between mb-1">
                     <span class="text-[11px] uppercase tracking-wider theme-text-muted font-semibold">Seçili Oskültasyon Odağı</span>
@@ -316,7 +305,6 @@
                 <div id="spot-title" class="text-sm font-bold theme-text-primary mb-1">Sağ Akciğer Bazali (Midaksiller / 6. İKA)</div>
                 <p id="spot-desc" class="text-xs theme-text-secondary leading-relaxed mb-2.5">Periferik alveoler ventilasyonun en yoğun olduğu bölgedir.</p>
 
-                <!-- Dinamik Akustik İletim Göstergesi -->
                 <div class="pt-2.5 border-t flex items-center justify-between text-[11px]" style="border-color: var(--border-color);">
                     <span class="theme-text-muted font-medium"><i class="fa-solid fa-wave-square mr-1 text-sky-500"></i>Parankim Ses İletimi:</span>
                     <span id="acoustic-attenuation-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-semibold mono">
@@ -327,7 +315,175 @@
         </aside>
     </main>
 
-    <!-- ANA İÇERİK: KLİNİK VAKA SINAVI MODU -->
+    <!-- ===================================================================== -->
+    <!-- MOD 2: GERÇEK HASTA KAYITLARI (ICBHI 2017 VERİ SETİ)                  -->
+    <!-- ===================================================================== -->
+    <main id="view-real" class="hidden flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- SOL PANEL: Gerçek Hasta Kayıtları Listesi & Tanı Filtresi -->
+        <aside class="lg:col-span-4 theme-card border rounded-2xl flex flex-col max-h-[calc(100vh-110px)]">
+            <div class="p-4 border-b space-y-2.5" style="border-color: var(--border-color);">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider theme-text-secondary">ICBHI 2017 Klinik Kayıtlar</h2>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-teal-500/15 text-teal-400 border border-teal-500/30">Elektronik Stetoskop</span>
+                </div>
+
+                <!-- Tanı Filtresi -->
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="real-diag-filter" onchange="filterRealCases()" class="theme-sub border rounded-lg px-2.5 py-2 text-xs theme-text-primary focus:outline-none focus:border-teal-500">
+                        <option id="real-diag-all-opt" value="ALL">Tüm Tanılar</option>
+                        <option value="Healthy">Sağlıklı Kontrol</option>
+                        <option value="COPD">KOAH</option>
+                        <option value="Pneumonia">Pnömoni</option>
+                        <option value="Bronchiectasis">Bronşiektazi</option>
+                        <option value="Bronchiolitis">Bronşiolit</option>
+                        <option value="URTI">ÜSYE (URTI)</option>
+                        <option value="LRTI">ASYE (LRTI)</option>
+                        <option value="Asthma">Astım</option>
+                    </select>
+
+                    <select id="real-sound-filter" onchange="filterRealCases()" class="theme-sub border rounded-lg px-2.5 py-2 text-xs theme-text-primary focus:outline-none focus:border-teal-500">
+                        <option value="ALL">Tüm Ek Sesler</option>
+                        <option value="crackles">Raller (Crackles)</option>
+                        <option value="wheezes">Wheezing</option>
+                        <option value="both">Raller + Wheezing</option>
+                        <option value="normal">Normal Döngü</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="real-cases-list" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+                <div class="p-6 text-center text-xs theme-text-muted">Kayıtlar yükleniyor...</div>
+            </div>
+        </aside>
+
+        <!-- ORTA PANEL: Gerçek Ses Oynatıcı, Canlı Spektrum & Solunum Döngüsü Etiketleri -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            <div class="theme-card border rounded-2xl p-5 shadow-sm">
+                <div class="flex items-start justify-between gap-3 mb-4">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                            <span id="real-case-code" class="px-2 py-0.5 rounded text-[11px] font-bold mono bg-teal-500/15 text-teal-400 border border-teal-500/30">ICBHI-001</span>
+                            <span id="real-patient-demo" class="px-2 py-0.5 rounded text-[11px] font-medium theme-sub border theme-text-secondary">Hasta #101 • 3 Yaş • Erkek</span>
+                        </div>
+                        <h2 id="real-diagnosis-title" class="text-xl font-bold theme-text-primary leading-snug">Üst Solunum Yolu Enfeksiyonu (ÜSYE)</h2>
+                        <p id="real-acoustic-subtitle" class="text-xs text-teal-400 font-medium mt-0.5">Normal Solunum Döngüsü (Ek Ses Yok)</p>
+                    </div>
+
+                    <button id="real-play-btn" onclick="toggleRealAudio()" class="w-36 shrink-0 flex items-center justify-center gap-2 py-2.5 rounded-xl font-semibold text-sm transition-all bg-teal-500 hover:bg-teal-400 text-white shadow-lg shadow-teal-500/25">
+                        <i id="real-play-icon" class="fa-solid fa-play w-4 text-center"></i>
+                        <span id="real-play-text">Kaydı Dinle</span>
+                    </button>
+                </div>
+
+                <!-- Canlı Fonopnömogram (Gerçek Ses) -->
+                <div class="relative rounded-xl border overflow-hidden mb-3 shadow-inner" style="background-color: #060b16; border-color: var(--border-color);">
+                    <div class="absolute top-2.5 left-3 right-3 flex items-center justify-between text-[11px] mono z-10 pointer-events-none">
+                        <span class="text-slate-400 flex items-center gap-1.5">
+                            <span id="real-live-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                            GERÇEK STETOSKOP KAYDI
+                        </span>
+                        <span id="real-cycle-badge" class="px-2.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/80 font-semibold">
+                            BEKLEMEDE
+                        </span>
+                    </div>
+                    <canvas id="real-waveform-canvas" class="w-full h-44 block"></canvas>
+                </div>
+
+                <!-- Solunum Döngüsü Uzman Etiket Zaman Çizelgesi -->
+                <div class="theme-sub border rounded-xl p-3 mb-4">
+                    <div class="flex items-center justify-between text-[11px] mb-1.5">
+                        <span class="font-semibold theme-text-secondary"><i class="fa-solid fa-timeline mr-1 text-teal-400"></i>Uzman Açıklamalı Solunum Döngüleri (0.0 – 8.5 sn)</span>
+                        <span id="real-time-counter" class="mono text-teal-400 font-semibold">0.0s / 8.5s</span>
+                    </div>
+                    <div id="real-cycle-timeline" class="w-full h-6 rounded-lg bg-slate-900/90 border border-slate-700/70 relative overflow-hidden flex items-center">
+                        <!-- Döngü blokları JS ile çizilecek -->
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 mt-2 text-[10px] theme-text-muted">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/60 inline-block"></span> Normal Döngü</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500/80 inline-block"></span> Raller (Crackles)</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/80 inline-block"></span> Wheezing</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/80 inline-block"></span> Ral + Wheezing</span>
+                    </div>
+                </div>
+
+                <!-- Ses Kazancı ve Döngü Modu -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 theme-sub p-3.5 rounded-xl border">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="theme-text-secondary font-medium"><i class="fa-solid fa-volume-high mr-1 text-teal-500"></i>Kayıt Ses Kazancı</span>
+                            <span id="real-vol-value" class="mono text-teal-500 font-semibold">%100</span>
+                        </div>
+                        <input type="range" id="real-vol-slider" min="20" max="150" value="100" oninput="updateRealVolume(this.value)" class="w-full accent-teal-500 cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-medium theme-text-secondary">Sürekli Tekrar (Loop)</div>
+                            <div class="text-[10px] theme-text-muted">8.5 sn kesiti döngüde çal</div>
+                        </div>
+                        <input type="checkbox" id="real-loop-toggle" checked onchange="toggleRealLoop(this.checked)" class="w-4 h-4 accent-teal-500 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kayıt Metadata & Klinik Kart -->
+            <div class="theme-card border rounded-2xl p-5 flex-1 space-y-3">
+                <h3 class="text-sm font-bold uppercase tracking-wider theme-text-secondary flex items-center gap-2">
+                    <i class="fa-solid fa-file-waveform text-teal-500"></i> Kayıt Protokolü ve Klinik Veri
+                </h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="theme-sub p-3 rounded-xl border">
+                        <div class="text-[11px] theme-text-muted mb-0.5">Kayıt Cihazı</div>
+                        <div id="real-equipment-text" class="text-xs font-semibold theme-text-primary">-</div>
+                    </div>
+                    <div class="theme-sub p-3 rounded-xl border">
+                        <div class="text-[11px] theme-text-muted mb-0.5">Orijinal Dosya Kodu</div>
+                        <div id="real-filename-text" class="text-xs font-semibold mono text-teal-400 truncate">-</div>
+                    </div>
+                </div>
+                <div class="bg-teal-500/10 border border-teal-500/25 rounded-xl p-3">
+                    <h4 class="text-xs font-semibold text-teal-400 mb-1"><i class="fa-solid fa-circle-info mr-1"></i>ICBHI 2017 Referans Notu</h4>
+                    <p class="text-xs theme-text-secondary leading-relaxed">
+                        Bu kayıt, Portekiz ve Yunanistan göğüs hastalıkları klinikleri tarafından oluşturulan uluslararası <strong>ICBHI Respiratory Sound Database</strong> arşivinden alınmış gerçek bir hasta kaydıdır. Arka planda hafif cilt/stetoskop temas sesleri doğal klinik ortamı yansıtır.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SAĞ PANEL: Gerçek Hastanın Dinlendiği Göğüs Odağı Haritası -->
+        <aside class="lg:col-span-3 theme-card border rounded-2xl p-5 flex flex-col">
+            <div class="mb-3">
+                <h3 class="text-sm font-bold theme-text-primary">Kayıt Alınan Göğüs Bölgesi</h3>
+                <p class="text-xs theme-text-secondary">Stetoskopun hastaya yerleştirildiği anatomik odak</p>
+            </div>
+
+            <div class="flex-1 flex items-center justify-center theme-sub rounded-xl border p-4 relative min-h-[320px]">
+                <svg viewBox="0 0 320 380" class="w-full max-w-[250px] h-auto select-none">
+                    <path d="M115,35 C120,20 200,20 205,35 L220,65 C255,75 280,105 285,155 L295,280 L260,285 L252,185 L250,355 L70,355 L68,185 L60,285 L25,280 L35,155 C40,105 65,75 100,65 Z"
+                          style="fill: var(--body-fill); stroke: var(--body-outline);" stroke-width="2"/>
+                    <path d="M148,85 C125,85 92,115 84,175 C78,220 82,275 92,285 C115,280 135,275 148,278 Z"
+                          fill="#14b8a6" fill-opacity="0.15" stroke="#14b8a6" stroke-opacity="0.45" stroke-width="1.5"/>
+                    <path d="M172,85 C195,85 228,115 236,175 C242,220 238,275 228,285 C205,280 185,275 172,278 Z"
+                          fill="#14b8a6" fill-opacity="0.15" stroke="#14b8a6" stroke-opacity="0.45" stroke-width="1.5"/>
+                    <g id="real-chest-marker-layer"></g>
+                </svg>
+
+                <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase theme-card border text-teal-400" id="real-chest-view-label">
+                    ÖN GÖRÜNÜM
+                </div>
+            </div>
+
+            <div class="mt-4 theme-sub border rounded-xl p-3.5">
+                <div class="text-[11px] uppercase tracking-wider theme-text-muted font-semibold mb-1">Anatomik Oskültasyon Odağı</div>
+                <div id="real-location-title" class="text-sm font-bold text-teal-400 mb-1">Sol Ön Göğüs (Anterior Sol)</div>
+                <p id="real-location-code-desc" class="text-xs theme-text-secondary">ICBHI Bölge Kodu: Al</p>
+            </div>
+        </aside>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MOD 3: KLİNİK VAKA SINAVI (OSCE)                                      -->
+    <!-- ===================================================================== -->
     <main id="view-quiz" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6">
         <div class="theme-card border rounded-2xl p-6 shadow-xl">
 
@@ -513,21 +669,20 @@
     <footer class="theme-card border-t py-3 px-4 sm:px-6 text-xs theme-text-secondary mt-auto">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
             <div>
-                <span class="font-semibold theme-text-primary">PulmoSim TR</span> — Tıp Eğitimi Akciğer Oskültasyon Simülatörü
+                <span class="font-semibold theme-text-primary">PulmoSim TR</span> — Tıp Eğitimi Akciğer Oskültasyon Simülatörü & ICBHI 2017 Klinik Arşivi
             </div>
             <div class="flex items-center gap-2">
                 <span>Hazırlayan ve Geliştiren: <strong class="theme-text-primary">Aytekin Topçu</strong></span>
-                <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-500 font-semibold mono text-[11px]">Versiyon 1.1</span>
+                <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-500 font-semibold mono text-[11px]">Versiyon 2.0</span>
             </div>
         </div>
     </footer>
 
 <script>
 /**
- * 1. VERİ TABANI: 18 AKCİĞER SESİ (NORMAL, PATOLOJİK VE NADİR SEMİYOLOJİ BULGULARI)
+ * 1. VERİ TABANI: 18 SENTEZ AKCİĞER SESİ
  */
 const LUNG_SOUNDS = [
-    // --- NORMAL SOLUNUM SESLERİ ---
     {
         id: 'vesicular',
         category: 'Normal Solunum Sesleri',
@@ -584,8 +739,6 @@ const LUNG_SOUNDS = [
         recommendedSpots: ['ant_trachea'],
         synthType: 'tracheal'
     },
-
-    // --- SÜREKLİ EK SESLER (WHEEZING & RONKÜS) ---
     {
         id: 'wheezing',
         category: 'Sürekli Ek Sesler (>250 ms)',
@@ -642,8 +795,6 @@ const LUNG_SOUNDS = [
         recommendedSpots: ['post_r_base', 'post_l_base', 'post_r_mid', 'post_l_mid'],
         synthType: 'squawk'
     },
-
-    // --- KESİNTİLİ EK SESLER (RALLER / CRACKLES) ---
     {
         id: 'fine_crackles',
         category: 'Kesintili Ek Sesler (Raller)',
@@ -672,8 +823,6 @@ const LUNG_SOUNDS = [
         recommendedSpots: ['post_r_base', 'post_l_base', 'post_r_mid', 'post_l_mid', 'ant_r_base'],
         synthType: 'coarse_crackles'
     },
-
-    // --- NADİR VE ÖZEL SEMİYOLOJİ BULGULARI ---
     {
         id: 'amphoric',
         category: 'Nadir & Özel Bulgular',
@@ -744,8 +893,6 @@ const LUNG_SOUNDS = [
         recommendedSpots: ['post_r_mid', 'post_l_mid', 'ant_r_mid', 'ant_l_mid'],
         synthType: 'bronchophony'
     },
-
-    // --- DİĞER PATOLOJİK BULGULAR ---
     {
         id: 'pleural_rub',
         category: 'Diğer Patolojik Bulgular',
@@ -791,7 +938,7 @@ const LUNG_SOUNDS = [
 ];
 
 /**
- * 2. ANATOMİK OSKÜLTASYON NOKTALARI (2B DİKEY KOORDİNATLARLA)
+ * 2. ANATOMİK OSKÜLTASYON NOKTALARI
  */
 const AUSCULTATION_SPOTS = {
     anterior: [
@@ -815,7 +962,7 @@ const AUSCULTATION_SPOTS = {
 };
 
 /**
- * 3. 105 ÖZGÜN KLİNİK VAKA HAVUZU (18 SESİN TAMAMINI KAPSAR)
+ * 3. 105 ÖZGÜN KLİNİK VAKA HAVUZU
  */
 const BASE_CLINICAL_SCENARIOS = [
     { soundId: 'vesicular', spot: 'Sağ ve Sol Akciğer Bazalleri (Midaksiller)', vitals: 'TA: 118/76 mmHg • Nabız: 72/dk • SpO₂: %99 • SS: 14/dk', text: '24 yaşında erkek hasta, işe giriş periyodik sağlık muayenesi için başvuruyor. Sigara öyküsü yok, aktif şikayeti bulunmuyor.' },
@@ -883,8 +1030,7 @@ const QUIZ_CASES = (() => {
 })();
 
 /**
- * 4. GERÇEK ZAMANLI WEB AUDIO API AKCİĞER SESİ SENTEZLEYİCİ
- *    (v1.1: PARANKİM MESAFE SÖNÜMLEME & ALÇAK GEÇİREN FİLTRE DESTEKLİ)
+ * 4. GERÇEK ZAMANLI WEB AUDIO API SENTEZLEYİCİ
  */
 class LungSoundSynthesizer {
     constructor() {
@@ -901,7 +1047,6 @@ class LungSoundSynthesizer {
         this.spatialCutoff = 20000;
         this.loopTimer = null;
         this.cycleStartTime = 0;
-        this.currentPhaseText = 'BEKLEMEDE';
         this.activeNodes = new Set();
     }
 
@@ -913,13 +1058,11 @@ class LungSoundSynthesizer {
             this.masterGain = this.ctx.createGain();
             this.masterGain.gain.value = this.volume;
 
-            // Parankim doku sönümleme filtresi (odaktan uzaklaştıkça tiz frekansları doğal olarak yumuşatır)
             this.parenchymaFilter = this.ctx.createBiquadFilter();
             this.parenchymaFilter.type = 'lowpass';
             this.parenchymaFilter.frequency.value = this.spatialCutoff;
             this.parenchymaFilter.Q.value = 0.7;
 
-            // Anatomik mesafe zayıflama kazancı
             this.spatialGain = this.ctx.createGain();
             this.spatialGain.gain.value = this.spatialAttenuation;
 
@@ -1012,79 +1155,68 @@ class LungSoundSynthesizer {
             const expDur = cycleDuration * 0.24;
             this.playFilteredAir(now, inspDur, 220, 1.1, 1.35);
             this.playFilteredAir(now + inspDur + 0.04, expDur, 165, 1.0, 0.55);
-        }
-        else if (type === 'bronchovesicular') {
+        } else if (type === 'bronchovesicular') {
             const inspDur = cycleDuration * 0.42;
             const expDur = cycleDuration * 0.42;
             this.playFilteredAir(now, inspDur, 360, 1.6, 1.0);
             this.playFilteredAir(now + inspDur + 0.03, expDur, 330, 1.6, 0.95);
-        }
-        else if (type === 'bronchial') {
+        } else if (type === 'bronchial') {
             const inspDur = cycleDuration * 0.30;
             const pause = cycleDuration * 0.14;
             const expDur = cycleDuration * 0.48;
             this.playFilteredAir(now, inspDur, 620, 2.6, 0.9);
             this.playFilteredAir(now + inspDur + pause, expDur, 560, 2.8, 1.25);
-        }
-        else if (type === 'tracheal') {
+        } else if (type === 'tracheal') {
             const inspDur = cycleDuration * 0.38;
             const pause = cycleDuration * 0.12;
             const expDur = cycleDuration * 0.40;
             this.playFilteredAir(now, inspDur, 850, 2.2, 1.2);
             this.playFilteredAir(now + inspDur + pause, expDur, 820, 2.2, 1.2);
-        }
-        else if (type === 'wheezing') {
+        } else if (type === 'wheezing') {
             const inspDur = cycleDuration * 0.32;
             const expDur = cycleDuration * 0.58;
             this.playFilteredAir(now, inspDur, 240, 1.1, 0.75);
             this.playFilteredAir(now + inspDur, expDur, 210, 1.1, 0.65);
             this.playPolyphonicWheeze(now + inspDur + 0.05, expDur * 0.92, [440, 560, 690], 0.32);
-        }
-        else if (type === 'rhonchi') {
+        } else if (type === 'rhonchi') {
             const inspDur = cycleDuration * 0.42;
             const expDur = cycleDuration * 0.48;
             this.playFilteredAir(now, inspDur, 200, 1.1, 0.65);
             this.playFilteredAir(now + inspDur, expDur, 180, 1.1, 0.75);
             this.playRhonchi(now + 0.08, inspDur * 0.85, 130, 0.35);
             this.playRhonchi(now + inspDur + 0.06, expDur * 0.9, 115, 0.42);
-        }
-        else if (type === 'stridor') {
+        } else if (type === 'stridor') {
             const inspDur = cycleDuration * 0.48;
             const expDur = cycleDuration * 0.38;
             this.playStridor(now + 0.03, inspDur * 0.94, 720, 0.42);
             this.playFilteredAir(now + inspDur + 0.05, expDur, 420, 1.8, 0.65);
-        }
-        else if (type === 'squawk') {
+        } else if (type === 'squawk') {
             const inspDur = cycleDuration * 0.44;
             const expDur = cycleDuration * 0.36;
             this.playFilteredAir(now, inspDur, 230, 1.1, 0.75);
             this.playCrackles(now + inspDur * 0.45, inspDur * 0.5, 10, 1400, 0.65);
             this.playSquawkNote(now + inspDur * 0.78, 0.16, 480, 0.36);
             this.playFilteredAir(now + inspDur + 0.04, expDur, 180, 1.0, 0.45);
-        }
-        else if (type === 'fine_crackles') {
+        } else if (type === 'fine_crackles') {
             const inspDur = cycleDuration * 0.45;
             const expDur = cycleDuration * 0.35;
             this.playFilteredAir(now, inspDur, 220, 1.1, 0.75);
             this.playCrackles(now + inspDur * 0.48, inspDur * 0.50, 18, 1900, 0.85);
             this.playFilteredAir(now + inspDur + 0.04, expDur, 175, 1.0, 0.45);
-        }
-        else if (type === 'coarse_crackles') {
+        } else if (type === 'coarse_crackles') {
             const inspDur = cycleDuration * 0.45;
             const expDur = cycleDuration * 0.42;
             this.playFilteredAir(now, inspDur, 240, 1.1, 0.75);
             this.playCrackles(now + 0.05, inspDur * 0.55, 11, 680, 0.95);
             this.playFilteredAir(now + inspDur + 0.04, expDur, 200, 1.0, 0.65);
             this.playCrackles(now + inspDur + 0.08, expDur * 0.60, 8, 620, 0.75);
-        }
-        else if (type === 'amphoric') {
+        } else if (type === 'amphoric') {
             const inspDur = cycleDuration * 0.36;
             const pause = cycleDuration * 0.10;
             const expDur = cycleDuration * 0.46;
             this.playAmphoric(now, inspDur, 460, 0.42);
             this.playAmphoric(now + inspDur + pause, expDur, 410, 0.50);
-        }
-        else if (type === 'whooping') {
+        } else if (type === 'whooping') {
             const coughCount = 5;
             const coughStep = (cycleDuration * 0.52) / coughCount;
             for (let c = 0; c < coughCount; c++) {
@@ -1093,8 +1225,7 @@ class LungSoundSynthesizer {
             const whoopStart = now + cycleDuration * 0.56;
             const whoopDur = cycleDuration * 0.36;
             this.playWhoopInhale(whoopStart, whoopDur);
-        }
-        else if (type === 'post_tussive') {
+        } else if (type === 'post_tussive') {
             const coughTime = now + 0.05;
             this.playCoughBurst(coughTime, 0.24);
             const inspStart = now + 0.42;
@@ -1103,26 +1234,22 @@ class LungSoundSynthesizer {
             this.playFilteredAir(inspStart, inspDur, 250, 1.2, 0.85);
             this.playCrackles(inspStart + inspDur * 0.22, inspDur * 0.72, 16, 1750, 1.05);
             this.playFilteredAir(inspStart + inspDur + 0.04, expDur, 180, 1.0, 0.45);
-        }
-        else if (type === 'egophony') {
+        } else if (type === 'egophony') {
             const syllableDur = cycleDuration * 0.62;
             this.playEgophonyVoice(now + 0.12, syllableDur);
-        }
-        else if (type === 'bronchophony') {
+        } else if (type === 'bronchophony') {
             const step = cycleDuration * 0.28;
             this.playWhisperSyllable(now + 0.08, step * 0.78, 1350);
             this.playWhisperSyllable(now + 0.08 + step, step * 0.78, 1500);
             this.playWhisperSyllable(now + 0.08 + step * 2, step * 0.85, 1280);
-        }
-        else if (type === 'pleural_rub') {
+        } else if (type === 'pleural_rub') {
             const inspDur = cycleDuration * 0.46;
             const expDur = cycleDuration * 0.42;
             this.playFilteredAir(now, inspDur, 160, 0.9, 0.35);
             this.playPleuralRub(now + inspDur * 0.18, inspDur * 0.78, 1.35, true);
             this.playFilteredAir(now + inspDur + 0.03, expDur, 145, 0.9, 0.30);
             this.playPleuralRub(now + inspDur + 0.05, expDur * 0.65, 1.05, false);
-        }
-        else if (type === 'hamman') {
+        } else if (type === 'hamman') {
             const beatInterval = 0.78;
             const beats = Math.max(3, Math.floor(cycleDuration / beatInterval));
             for (let b = 0; b < beats; b++) {
@@ -1130,8 +1257,7 @@ class LungSoundSynthesizer {
                 this.playHeartLubDub(t);
                 this.playCrackles(t + 0.04, 0.16, 7, 1650, 0.90);
             }
-        }
-        else if (type === 'silent_chest') {
+        } else if (type === 'silent_chest') {
             this.playFilteredAir(now, cycleDuration * 0.4, 150, 0.8, 0.035);
         }
 
@@ -1175,7 +1301,6 @@ class LungSoundSynthesizer {
             const osc = this.trackNode(this.ctx.createOscillator());
             const gain = this.ctx.createGain();
             osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-
             osc.frequency.setValueAtTime(f * 0.94, startTime);
             osc.frequency.linearRampToValueAtTime(f, startTime + duration * 0.25);
             osc.frequency.linearRampToValueAtTime(f * 0.88, startTime + duration);
@@ -1188,7 +1313,6 @@ class LungSoundSynthesizer {
 
             osc.connect(gain);
             gain.connect(this.masterGain);
-
             osc.start(startTime);
             osc.stop(startTime + duration);
         });
@@ -1234,11 +1358,9 @@ class LungSoundSynthesizer {
 
         osc1.type = 'sine';
         osc2.type = 'triangle';
-
         osc1.frequency.setValueAtTime(freq * 0.92, startTime);
         osc1.frequency.linearRampToValueAtTime(freq, startTime + duration * 0.3);
         osc1.frequency.linearRampToValueAtTime(freq * 0.95, startTime + duration);
-
         osc2.frequency.setValueAtTime(freq * 2, startTime);
 
         const subGain = this.ctx.createGain();
@@ -1287,7 +1409,6 @@ class LungSoundSynthesizer {
 
         osc.type = 'sine';
         overtone.type = 'sine';
-
         osc.frequency.setValueAtTime(resonantFreq * 0.96, startTime);
         osc.frequency.linearRampToValueAtTime(resonantFreq, startTime + duration * 0.4);
         osc.frequency.linearRampToValueAtTime(resonantFreq * 0.93, startTime + duration);
@@ -1507,9 +1628,7 @@ class LungSoundSynthesizer {
     getPhaseInfo() {
         if (!this.isPlaying || !this.ctx) return { label: 'BEKLEMEDE', phase: 'idle' };
 
-        if (this.currentSoundType === 'hamman') {
-            return { label: 'SİSTOL SENKRONLU', phase: 'special' };
-        }
+        if (this.currentSoundType === 'hamman') return { label: 'SİSTOL SENKRONLU', phase: 'special' };
         if (this.currentSoundType === 'egophony' || this.currentSoundType === 'bronchophony') {
             return { label: 'VOKAL REZONANS', phase: 'special' };
         }
@@ -1560,15 +1679,100 @@ class LungSoundSynthesizer {
 }
 
 /**
- * 5. UYGULAMA DURUMU VE UI KONTROLLERİ
+ * 5. GERÇEK HASTA KAYDI OYNATICI MOTORU (ICBHI 2017 MP3 + WEB AUDIO ANALYSER)
+ */
+class RealAudioPlayer {
+    constructor() {
+        this.audioEl = new Audio();
+        this.audioEl.loop = true;
+        this.audioEl.crossOrigin = 'anonymous';
+        this.ctx = null;
+        this.analyser = null;
+        this.gainNode = null;
+        this.sourceNode = null;
+        this.isPlaying = false;
+        this.volume = 1.0;
+
+        this.audioEl.addEventListener('ended', () => {
+            if (!this.audioEl.loop) {
+                this.isPlaying = false;
+                updateRealPlayBtnUI(false);
+            }
+        });
+    }
+
+    initGraph() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.sourceNode = this.ctx.createMediaElementSource(this.audioEl);
+            this.gainNode = this.ctx.createGain();
+            this.gainNode.gain.value = this.volume;
+            this.analyser = this.ctx.createAnalyser();
+            this.analyser.fftSize = 1024;
+            this.analyser.smoothingTimeConstant = 0.80;
+
+            this.sourceNode.connect(this.gainNode);
+            this.gainNode.connect(this.analyser);
+            this.analyser.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    load(url) {
+        this.stop();
+        this.audioEl.src = url;
+        this.audioEl.currentTime = 0;
+    }
+
+    async play() {
+        this.initGraph();
+        try {
+            await this.audioEl.play();
+            this.isPlaying = true;
+            updateRealPlayBtnUI(true);
+        } catch (err) {
+            console.error('Ses oynatma hatası:', err);
+            alert('Ses dosyası yüklenemedi. Eğer dosyayı yerel bilgisayarınızda çift tıklayarak açtıysanız lütfen "start_local_server.bat" dosyasını çalıştırın.');
+        }
+    }
+
+    stop() {
+        this.audioEl.pause();
+        this.audioEl.currentTime = 0;
+        this.isPlaying = false;
+        updateRealPlayBtnUI(false);
+    }
+
+    setVolume(val) {
+        this.volume = val;
+        if (this.gainNode && this.ctx) {
+            this.gainNode.gain.setTargetAtTime(val, this.ctx.currentTime, 0.02);
+        }
+    }
+
+    setLoop(loop) {
+        this.audioEl.loop = loop;
+    }
+}
+
+/**
+ * 6. UYGULAMA DURUMU VE UI KONTROLLERİ
  */
 const synth = new LungSoundSynthesizer();
+const realPlayer = new RealAudioPlayer();
+
 let selectedSoundId = 'vesicular';
 let openCategoryName = 'Normal Solunum Sesleri';
 let currentChestView = 'anterior';
 let selectedSpotId = 'ant_r_base';
 let currentMode = 'lab';
 let isLightTheme = false;
+
+let realCasesData = [];
+let selectedRealCase = null;
 
 let quizState = {
     totalQuestions: 10,
@@ -1582,11 +1786,36 @@ let quizState = {
     history: []
 };
 
-function initApp() {
+async function initApp() {
     renderSoundList();
     selectSound('vesicular', false);
     setChestView('anterior');
     startWaveformLoop();
+    await loadRealCasesJSON();
+}
+
+async function loadRealCasesJSON() {
+    try {
+        const res = await fetch(`real_cases.json?v=${Date.now()}`);
+        if (!res.ok) throw new Error('real_cases.json bulunamadı');
+        realCasesData = await res.json();
+        document.getElementById('real-count-pill').textContent = realCasesData.length;
+        const allOpt = document.getElementById('real-diag-all-opt');
+        if (allOpt) allOpt.textContent = `Tüm Tanılar (${realCasesData.length})`;
+        renderRealCasesList(realCasesData);
+        if (realCasesData.length > 0) {
+            selectRealCase(realCasesData[0].id, false);
+        }
+    } catch (e) {
+        console.warn('real_cases.json yüklenemedi:', e);
+        document.getElementById('real-cases-list').innerHTML = `
+            <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs theme-text-secondary space-y-2">
+                <div class="font-bold text-amber-400"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Gerçek Kayıt İndeksi Yüklenemedi</div>
+                <p>Bilgisayarınızda <code>index.html</code> dosyasına doğrudan çift tıkladıysanız tarayıcı güvenlik politikası yerel JSON okumayı engeller.</p>
+                <p>Test etmek için klasördeki <strong>start_local_server.bat</strong> dosyasına çift tıklayın veya GitHub Pages'e yükleyin.</p>
+            </div>
+        `;
+    }
 }
 
 function toggleTheme() {
@@ -1787,7 +2016,195 @@ function updateVolume(val) {
 }
 
 /**
- * 6. GÖĞÜS HARİTASI VE PARANKİM AKUSTİK SÖNÜMLEME MOTORU (v1.1)
+ * GERÇEK HASTA KAYITLARI (ICBHI 2017) FONKSİYONLARI
+ */
+function filterRealCases() {
+    const diag = document.getElementById('real-diag-filter').value;
+    const sound = document.getElementById('real-sound-filter').value;
+
+    const filtered = realCasesData.filter(c => {
+        const matchDiag = (diag === 'ALL') || (c.diagnosisEn === diag);
+        const matchSound = (sound === 'ALL') || (c.soundKey === sound);
+        return matchDiag && matchSound;
+    });
+
+    renderRealCasesList(filtered);
+}
+
+function renderRealCasesList(list) {
+    const container = document.getElementById('real-cases-list');
+    container.innerHTML = '';
+
+    if (list.length === 0) {
+        container.innerHTML = '<div class="p-4 text-center text-xs theme-text-muted">Seçilen filtreye uygun kayıt bulunamadı.</div>';
+        return;
+    }
+
+    list.forEach(item => {
+        const isSelected = selectedRealCase && selectedRealCase.id === item.id;
+        const badgeStyles = {
+            normal: 'bg-emerald-500/15 text-emerald-400',
+            crackles: 'bg-sky-500/15 text-sky-400',
+            wheezes: 'bg-amber-500/15 text-amber-400',
+            both: 'bg-rose-500/15 text-rose-400'
+        };
+        const badgeLabels = {
+            normal: 'Normal',
+            crackles: 'Raller',
+            wheezes: 'Wheezing',
+            both: 'Ral + Wheeze'
+        };
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectRealCase(item.id, true);
+        btn.className = `w-full text-left p-3 rounded-xl transition-all border ${
+            isSelected
+            ? 'bg-teal-500/15 border-teal-500/50 shadow-sm'
+            : 'theme-sub hover:border-teal-500/40'
+        }`;
+
+        btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] font-bold mono text-teal-400">${item.id} • Hasta #${item.patientId}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${badgeStyles[item.soundKey] || 'bg-slate-700 text-slate-300'}">
+                    ${badgeLabels[item.soundKey] || item.soundKey}
+                </span>
+            </div>
+            <div class="text-xs font-bold theme-text-primary truncate">${item.diagnosisTr}</div>
+            <div class="text-[11px] theme-text-muted mt-0.5 flex items-center justify-between">
+                <span>${item.age} yaş • ${item.sex}</span>
+                <span>Odak: <strong>${item.locationCode}</strong></span>
+            </div>
+        `;
+        container.appendChild(btn);
+    });
+}
+
+function selectRealCase(caseId, autoPlay = false) {
+    const item = realCasesData.find(c => c.id === caseId);
+    if (!item) return;
+
+    selectedRealCase = item;
+    filterRealCases();
+
+    document.getElementById('real-case-code').textContent = item.id;
+    document.getElementById('real-patient-demo').textContent = `Hasta #${item.patientId} • ${item.age} Yaş • ${item.sex}`;
+    document.getElementById('real-diagnosis-title').textContent = item.diagnosisTr;
+    document.getElementById('real-acoustic-subtitle').textContent = item.acousticClass;
+    document.getElementById('real-equipment-text').textContent = item.equipment;
+    document.getElementById('real-filename-text').textContent = item.originalFile;
+    document.getElementById('real-location-title').textContent = item.locationTr;
+    document.getElementById('real-location-code-desc').textContent = `ICBHI Bölge Kodu: ${item.locationCode} (${item.chestView === 'posterior' ? 'Arka Göğüs Duvarı' : 'Ön Göğüs Duvarı'})`;
+    document.getElementById('real-chest-view-label').textContent = item.chestView === 'posterior' ? 'ARKA GÖRÜNÜM' : 'ÖN GÖRÜNÜM';
+
+    // Göğüs haritasında noktayı işaretle
+    const markerLayer = document.getElementById('real-chest-marker-layer');
+    markerLayer.innerHTML = '';
+    const viewSpots = AUSCULTATION_SPOTS[item.chestView] || AUSCULTATION_SPOTS.posterior;
+    const spotObj = viewSpots.find(s => s.id === item.spotId) || viewSpots[0];
+    if (spotObj) {
+        const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        ring.setAttribute('cx', spotObj.x);
+        ring.setAttribute('cy', spotObj.y);
+        ring.setAttribute('r', '15');
+        ring.setAttribute('fill', '#14b8a6');
+        ring.setAttribute('fill-opacity', '0.25');
+        ring.setAttribute('stroke', '#2dd4bf');
+        ring.setAttribute('stroke-width', '2');
+
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('cx', spotObj.x);
+        dot.setAttribute('cy', spotObj.y);
+        dot.setAttribute('r', '7.5');
+        dot.setAttribute('fill', '#14b8a6');
+        dot.setAttribute('stroke', '#ffffff');
+        dot.setAttribute('stroke-width', '2');
+
+        markerLayer.appendChild(ring);
+        markerLayer.appendChild(dot);
+    }
+
+    // Solunum döngüsü zaman çizelgesini oluştur
+    renderRealTimeline(item.cycles);
+
+    // Sesi yükle
+    realPlayer.load(item.audioFile);
+    if (autoPlay) {
+        realPlayer.play();
+    }
+}
+
+function renderRealTimeline(cycles) {
+    const timeline = document.getElementById('real-cycle-timeline');
+    timeline.innerHTML = '';
+    const totalDur = 8.5;
+
+    (cycles || []).forEach(c => {
+        const leftPct = Math.max(0, (c.start / totalDur) * 100);
+        const widthPct = Math.min(100 - leftPct, ((c.end - c.start) / totalDur) * 100);
+        if (widthPct <= 0) return;
+
+        let bgClass = 'bg-emerald-500/45 border-emerald-400/50';
+        if (c.crackle === 1 && c.wheeze === 1) bgClass = 'bg-rose-500/75 border-rose-300';
+        else if (c.crackle === 1) bgClass = 'bg-sky-500/75 border-sky-300';
+        else if (c.wheeze === 1) bgClass = 'bg-amber-500/75 border-amber-300';
+
+        const block = document.createElement('div');
+        block.style.left = `${leftPct}%`;
+        block.style.width = `${widthPct}%`;
+        block.className = `absolute top-0 bottom-0 border-r ${bgClass}`;
+        block.title = `${c.start}s - ${c.end}s | Ral: ${c.crackle ? 'Var' : 'Yok'}, Wheeze: ${c.wheeze ? 'Var' : 'Yok'}`;
+        timeline.appendChild(block);
+    });
+
+    // Oynatma imleci
+    const cursor = document.createElement('div');
+    cursor.id = 'real-timeline-cursor';
+    cursor.style.left = '0%';
+    cursor.className = 'absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_#fff] z-10';
+    timeline.appendChild(cursor);
+}
+
+function toggleRealAudio() {
+    if (!selectedRealCase) return;
+    if (realPlayer.isPlaying) {
+        realPlayer.stop();
+    } else {
+        realPlayer.play();
+    }
+}
+
+function updateRealPlayBtnUI(playing) {
+    const btn = document.getElementById('real-play-btn');
+    const icon = document.getElementById('real-play-icon');
+    const text = document.getElementById('real-play-text');
+    const dot = document.getElementById('real-live-dot');
+
+    if (playing) {
+        btn.className = 'w-36 shrink-0 flex items-center justify-center gap-2 py-2.5 rounded-xl font-semibold text-sm transition-all bg-rose-500 hover:bg-rose-400 text-white shadow-lg shadow-rose-500/25';
+        icon.className = 'fa-solid fa-stop w-4 text-center';
+        text.textContent = 'Durdur';
+        dot.className = 'w-2 h-2 rounded-full bg-teal-400 animate-ping';
+    } else {
+        btn.className = 'w-36 shrink-0 flex items-center justify-center gap-2 py-2.5 rounded-xl font-semibold text-sm transition-all bg-teal-500 hover:bg-teal-400 text-white shadow-lg shadow-teal-500/25';
+        icon.className = 'fa-solid fa-play w-4 text-center';
+        text.textContent = 'Kaydı Dinle';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-600';
+    }
+}
+
+function updateRealVolume(val) {
+    document.getElementById('real-vol-value').textContent = `%${val}`;
+    realPlayer.setVolume(parseInt(val, 10) / 100);
+}
+
+function toggleRealLoop(checked) {
+    realPlayer.setLoop(checked);
+}
+
+/**
+ * 7. GÖĞÜS HARİTASI VE PARANKİM AKUSTİK SÖNÜMLEME MOTORU
  */
 function calculateSpotAcousticTransmission(spotId) {
     if (currentMode === 'quiz') {
@@ -1815,7 +2232,6 @@ function calculateSpotAcousticTransmission(spotId) {
         return { gainRatio: 1.0, cutoff: 20000, pct: 100, label: '%100', badgeStyle: 'bg-emerald-500/15 text-emerald-500' };
     }
 
-    // En yakın tipik odağa olan dikey anatomik mesafeyi (|Δy|) hesapla
     let minVerticalDist = 999;
     sound.recommendedSpots.forEach(recId => {
         const recSpot = allSpots.find(s => s.id === recId);
@@ -1825,7 +2241,6 @@ function calculateSpotAcousticTransmission(spotId) {
         }
     });
 
-    // Mesafe arttıkça (0 -> 206 px) parankim dokusu sesi zayıflatır ve tiz frekansları filtreler
     const normDist = Math.min(1, minVerticalDist / 200);
     const gainRatio = Math.max(0.28, 0.85 - normDist * 0.55);
     const cutoff = Math.round(Math.max(380, 2600 - normDist * 2150));
@@ -1887,7 +2302,6 @@ function selectChestSpot(spotId) {
         document.getElementById('spot-desc').textContent = spot.desc;
     }
 
-    // Parankim mesafe sönümlemesini ses motoruna ve UI rozetine uygula
     const trans = calculateSpotAcousticTransmission(spotId);
     synth.setSpatialTransmission(trans.gainRatio, trans.cutoff);
 
@@ -1943,7 +2357,7 @@ function renderChestPoints() {
 }
 
 /**
- * 7. ŞIK CANLI MEDİKAL FONOPNÖMOGRAM (OSİLOSKOP)
+ * 8. ŞIK CANLI MEDİKAL FONOPNÖMOGRAM (OSİLOSKOP)
  */
 function drawMonitorGrid(ctx, width, height) {
     const minorStep = 14;
@@ -1984,7 +2398,7 @@ function drawMonitorGrid(ctx, width, height) {
     ctx.setLineDash([]);
 }
 
-function renderOscilloscope(canvasId, isActive, phaseType) {
+function renderOscilloscope(canvasId, isActive, phaseType, analyserNode) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -2011,24 +2425,24 @@ function renderOscilloscope(canvasId, isActive, phaseType) {
     let glowColor = 'rgba(56, 189, 248, 0.55)';
     let fillTop = 'rgba(56, 189, 248, 0.22)';
 
-    if (phaseType === 'exp') {
+    if (phaseType === 'exp' || phaseType === 'real') {
         strokeColor = '#2dd4bf';
         glowColor = 'rgba(45, 212, 191, 0.50)';
         fillTop = 'rgba(45, 212, 191, 0.20)';
-    } else if (phaseType === 'cough') {
+    } else if (phaseType === 'cough' || phaseType === 'wheeze') {
         strokeColor = '#fbbf24';
         glowColor = 'rgba(251, 191, 36, 0.55)';
         fillTop = 'rgba(251, 191, 36, 0.22)';
-    } else if (phaseType === 'special') {
-        strokeColor = '#c084fc';
-        glowColor = 'rgba(192, 132, 252, 0.55)';
-        fillTop = 'rgba(192, 132, 252, 0.22)';
+    } else if (phaseType === 'special' || phaseType === 'both') {
+        strokeColor = '#f43f5e';
+        glowColor = 'rgba(244, 63, 94, 0.55)';
+        fillTop = 'rgba(244, 63, 94, 0.22)';
     }
 
-    if (isActive && synth.analyser) {
-        const bufferLength = synth.analyser.frequencyBinCount;
+    if (isActive && analyserNode) {
+        const bufferLength = analyserNode.frequencyBinCount;
         const dataArray = new Uint8Array(bufferLength);
-        synth.analyser.getByteTimeDomainData(dataArray);
+        analyserNode.getByteTimeDomainData(dataArray);
 
         const sliceWidth = width / bufferLength;
 
@@ -2102,37 +2516,87 @@ function startWaveformLoop() {
             phaseBadge.className = 'px-2.5 py-0.5 rounded bg-slate-900/90 text-slate-400 border border-slate-700/80 font-semibold';
         }
 
-        renderOscilloscope('waveform-canvas', synth.isPlaying && currentMode === 'lab', phaseInfo.phase);
-        renderOscilloscope('quiz-waveform-canvas', synth.isPlaying && currentMode === 'quiz', phaseInfo.phase);
+        // Gerçek ses zaman çizelgesi ve anlık döngü durumu güncellemesi
+        let realPhaseType = 'real';
+        if (realPlayer.isPlaying && currentMode === 'real' && selectedRealCase) {
+            const curT = realPlayer.audioEl.currentTime;
+            const dur = realPlayer.audioEl.duration || 8.5;
+            document.getElementById('real-time-counter').textContent = `${curT.toFixed(1)}s / ${dur.toFixed(1)}s`;
+            const cursorEl = document.getElementById('real-timeline-cursor');
+            if (cursorEl) cursorEl.style.left = `${Math.min(100, (curT / dur) * 100)}%`;
+
+            const activeCycle = (selectedRealCase.cycles || []).find(c => curT >= c.start && curT <= c.end);
+            const cycleBadge = document.getElementById('real-cycle-badge');
+            if (activeCycle) {
+                if (activeCycle.crackle && activeCycle.wheeze) {
+                    cycleBadge.textContent = 'AKTİF DÖNGÜ: RAL + WHEEZING';
+                    cycleBadge.className = 'px-2.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-400/40 font-semibold';
+                    realPhaseType = 'both';
+                } else if (activeCycle.crackle) {
+                    cycleBadge.textContent = 'AKTİF DÖNGÜ: RALLER (CRACKLES)';
+                    cycleBadge.className = 'px-2.5 py-0.5 rounded bg-sky-500/25 text-sky-300 border border-sky-400/40 font-semibold';
+                    realPhaseType = 'insp';
+                } else if (activeCycle.wheeze) {
+                    cycleBadge.textContent = 'AKTİF DÖNGÜ: WHEEZING';
+                    cycleBadge.className = 'px-2.5 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-400/40 font-semibold';
+                    realPhaseType = 'wheeze';
+                } else {
+                    cycleBadge.textContent = 'AKTİF DÖNGÜ: NORMAL SOLUNUM';
+                    cycleBadge.className = 'px-2.5 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-400/40 font-semibold';
+                    realPhaseType = 'real';
+                }
+            }
+        } else if (currentMode === 'real') {
+            const cycleBadge = document.getElementById('real-cycle-badge');
+            if (cycleBadge) {
+                cycleBadge.textContent = 'BEKLEMEDE';
+                cycleBadge.className = 'px-2.5 py-0.5 rounded bg-slate-900/90 text-slate-400 border border-slate-700/80 font-semibold';
+            }
+        }
+
+        renderOscilloscope('waveform-canvas', synth.isPlaying && currentMode === 'lab', phaseInfo.phase, synth.analyser);
+        renderOscilloscope('real-waveform-canvas', realPlayer.isPlaying && currentMode === 'real', realPhaseType, realPlayer.analyser);
+        renderOscilloscope('quiz-waveform-canvas', synth.isPlaying && currentMode === 'quiz', phaseInfo.phase, synth.analyser);
     }
     draw();
 }
 
 /**
- * 8. MOD GEÇİŞİ VE KLİNİK VAKA SINAVI (105 VAKA)
+ * 9. MOD GEÇİŞİ VE KLİNİK VAKA SINAVI (105 VAKA)
  */
 function switchMode(mode) {
     currentMode = mode;
     synth.stop();
+    realPlayer.stop();
     updatePlayButtonUI(false);
     updateQuizPlayBtn(false);
 
     const labView = document.getElementById('view-lab');
+    const realView = document.getElementById('view-real');
     const quizView = document.getElementById('view-quiz');
+
     const tabLab = document.getElementById('tab-lab');
+    const tabReal = document.getElementById('tab-real');
     const tabQuiz = document.getElementById('tab-quiz');
+
+    labView.classList.add('hidden');
+    realView.classList.add('hidden');
+    quizView.classList.add('hidden');
+
+    tabLab.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all theme-text-secondary hover:text-sky-500';
+    tabReal.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all theme-text-secondary hover:text-teal-500';
+    tabQuiz.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all theme-text-secondary hover:text-sky-500';
 
     if (mode === 'lab') {
         labView.classList.remove('hidden');
-        quizView.classList.add('hidden');
         tabLab.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all bg-sky-600 text-white shadow';
-        tabQuiz.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all theme-text-secondary hover:text-sky-500';
         selectChestSpot(selectedSpotId);
+    } else if (mode === 'real') {
+        realView.classList.remove('hidden');
+        tabReal.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all bg-teal-600 text-white shadow';
     } else {
-        labView.classList.add('hidden');
         quizView.classList.remove('hidden');
         tabQuiz.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all bg-sky-600 text-white shadow';
-        tabLab.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all theme-text-secondary hover:text-sky-500';
         synth.setSpatialTransmission(1.0, 20000);
         resetQuizToSetup();
     }
