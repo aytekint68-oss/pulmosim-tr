@@ -1,0 +1,2340 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PulmoSim TR — Akciğer Sesleri Oskültasyon Simülatörü</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        med: {
+                            950: '#070b14',
+                            900: '#0d1424',
+                            850: '#131d33',
+                            800: '#1a2744',
+                            accent: '#38bdf8',
+                            pulse: '#10b981',
+                            warn: '#f59e0b',
+                            danger: '#ef4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+        .glass-panel {
+            background: rgba(13, 20, 36, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.14);
+        }
+
+        /* Light Mode Uyumluluk Katmanı */
+        html.light body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        html.light .glass-panel {
+            background: rgba(255, 255, 255, 0.94);
+            border-color: #cbd5e1;
+        }
+        html.light .bg-med-950,
+        html.light .bg-med-950\/90,
+        html.light .bg-med-950\/80,
+        html.light .bg-med-950\/60,
+        html.light .bg-med-950\/50,
+        html.light .bg-med-950\/40 {
+            background-color: #f8fafc !important;
+        }
+        html.light .bg-med-900,
+        html.light .bg-med-900\/90,
+        html.light .bg-med-900\/85,
+        html.light .bg-med-900\/80,
+        html.light .bg-med-900\/70,
+        html.light .bg-med-900\/60 {
+            background-color: #ffffff !important;
+        }
+        html.light .bg-med-850,
+        html.light .bg-med-800 {
+            background-color: #e2e8f0 !important;
+        }
+        html.light .border-slate-800,
+        html.light .border-slate-800\/90,
+        html.light .border-slate-800\/80,
+        html.light .border-slate-800\/70,
+        html.light .border-slate-800\/60,
+        html.light .border-slate-700 {
+            border-color: #cbd5e1 !important;
+        }
+        html.light .text-white {
+            color: #0f172a !important;
+        }
+        html.light .text-slate-200,
+        html.light .text-slate-300 {
+            color: #334155 !important;
+        }
+        html.light .text-slate-400,
+        html.light .text-slate-500 {
+            color: #64748b !important;
+        }
+        html.light .bg-slate-800 {
+            background-color: #e2e8f0 !important;
+        }
+        html.light #tab-lab.bg-sky-500,
+        html.light #tab-quiz.bg-sky-500,
+        html.light #btn-play-toggle,
+        html.light #btn-quiz-play,
+        html.light #quiz-setup-card button.bg-gradient-to-r,
+        html.light #quiz-result-card button.bg-gradient-to-r {
+            color: #ffffff !important;
+        }
+        html.light #thorax-silhouette {
+            fill: #e2e8f0;
+            stroke: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-med-950 text-slate-200 font-sans antialiased min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200 transition-colors duration-200">
+
+    <!-- Üst Navigasyon -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white">
+                    <i class="fa-solid fa-stethoscope text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">PulmoSim <span class="text-sky-400">TR</span></h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                            Tıp Eğitimi Oskültasyon Laboratuvarı
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">18 Normal, Patolojik & Nadir Akciğer Sesi + 105 Klinik Vaka Sınavı</p>
+                </div>
+            </div>
+
+            <!-- Sağ Kontroller: Tema Seçici + Mod Seçici -->
+            <div class="flex items-center gap-2.5">
+                <button id="theme-toggle-btn" onclick="toggleTheme()" title="Koyu / Aydınlık Tema Değiştir" class="px-3 py-2 rounded-xl bg-med-900 border border-slate-800 hover:border-sky-500/50 text-xs font-medium text-slate-300 transition-all flex items-center gap-2">
+                    <i id="theme-icon" class="fa-solid fa-sun text-amber-400"></i>
+                    <span id="theme-label" class="hidden md:inline">Aydınlık Mod</span>
+                </button>
+
+                <div class="flex items-center gap-2 bg-med-900 p-1 rounded-xl border border-slate-800">
+                    <button id="tab-lab" onclick="switchMode('lab')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 bg-sky-500 text-slate-950 shadow-sm">
+                        <i class="fa-solid fa-lungs"></i>
+                        <span>Oskültasyon Laboratuvarı</span>
+                    </button>
+                    <button id="tab-quiz" onclick="switchMode('quiz')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-user-doctor"></i>
+                        <span>Klinik Vaka Sınavı</span>
+                        <span id="quiz-score-badge" class="px-1.5 py-0.2 rounded bg-slate-800 text-[11px] font-mono text-emerald-400">0 Puan</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Uyarı / Mesaj Kutusu -->
+    <div id="toast-box" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-med-850 border border-sky-500/40 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm">
+        <i id="toast-icon" class="fa-solid fa-circle-info text-sky-400"></i>
+        <span id="toast-message">Bilgi mesajı</span>
+    </div>
+
+    <!-- ==================== MOD 1: OSKÜLTASYON LABORATUVARI ==================== -->
+    <main id="view-lab" class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- SOL KOLON: Akordeon Akciğer Sesleri Menüsü -->
+        <aside class="lg:col-span-4 xl:col-span-3 glass-panel rounded-2xl flex flex-col overflow-hidden">
+            <div class="p-3.5 border-b border-slate-800/80">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Akciğer Sesleri (18)</h2>
+                    <span class="text-[11px] font-mono text-sky-400">ATS / ERS</span>
+                </div>
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                    <input id="sound-search" type="text" placeholder="Ses veya hastalık ara..." oninput="renderSoundList(this.value)" class="w-full bg-med-950/90 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500/60">
+                </div>
+            </div>
+
+            <div id="sound-list-container" class="flex-1 overflow-y-auto p-2.5 space-y-2 max-h-[68vh] lg:max-h-[calc(100vh-225px)]">
+                <!-- JS ile doldurulacak -->
+            </div>
+        </aside>
+
+        <!-- ORTA KOLON: Anatomik Oskültasyon Odağı -->
+        <section class="lg:col-span-4 xl:col-span-4 glass-panel rounded-2xl p-4 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-sm font-semibold text-white">Anatomik Oskültasyon Odağı</h2>
+                        <p class="text-xs text-slate-400">Stetoskopu yerleştirmek için bir odağa dokunun</p>
+                    </div>
+                    <div class="flex bg-med-950 p-1 rounded-xl border border-slate-800 text-xs">
+                        <button id="btn-view-ant" onclick="setTorsoView('anterior')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-medium transition">Ön (Anterior)</button>
+                        <button id="btn-view-post" onclick="setTorsoView('posterior')" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition">Arka (Posterior)</button>
+                    </div>
+                </div>
+
+                <!-- İnteraktif SVG Göğüs Haritası -->
+                <div class="relative w-full aspect-[4/4.5] max-h-[370px] mx-auto bg-med-950/60 rounded-2xl border border-slate-800/80 flex items-center justify-center overflow-hidden p-2">
+                    <svg id="thorax-svg" viewBox="0 0 320 360" class="w-full h-full max-w-[300px]">
+                        <defs>
+                            <radialGradient id="lungGlow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.16"/>
+                                <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+                            </radialGradient>
+                        </defs>
+
+                        <!-- Gövde Silüeti -->
+                        <path id="thorax-silhouette" d="M115,25 C135,20 185,20 205,25 L220,65 C255,75 280,105 285,150 L275,350 L45,350 L35,150 C40,105 65,75 100,65 Z" fill="#0d1526" stroke="#1e293b" stroke-width="2"/>
+                        <!-- Trakea & Ana Bronşlar -->
+                        <path d="M154,30 L154,105 L125,130 M166,30 L166,105 L195,130" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+                        <!-- Sağ Akciğer Lobu -->
+                        <path d="M145,75 C115,75 82,115 76,185 C72,235 80,275 95,282 C118,290 142,272 146,255 Z" fill="url(#lungGlow)" stroke="#1e3a5f" stroke-width="1.5"/>
+                        <!-- Sol Akciğer Lobu -->
+                        <path d="M175,75 C205,75 238,115 244,185 C248,235 240,275 225,282 C202,290 178,272 174,255 Z" fill="url(#lungGlow)" stroke="#1e3a5f" stroke-width="1.5"/>
+                        <!-- Anatomik Referans Çizgileri -->
+                        <g id="anatomy-landmarks" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" fill="none">
+                            <line x1="160" y1="65" x2="160" y2="275"/>
+                            <path d="M90,145 Q120,155 145,150"/>
+                            <path d="M230,145 Q200,155 175,150"/>
+                            <path d="M80,210 Q115,220 145,212"/>
+                            <path d="M240,210 Q205,220 175,212"/>
+                        </g>
+
+                        <!-- Yön Etiketleri -->
+                        <text x="58" y="48" fill="#64748b" font-size="10" font-family="Inter" font-weight="600" id="label-left-side">SAĞ</text>
+                        <text x="242" y="48" fill="#64748b" font-size="10" font-family="Inter" font-weight="600" id="label-right-side">SOL</text>
+
+                        <!-- Oskültasyon Odak Noktaları (JS ile dinamik yerleşir) -->
+                        <g id="auscultation-spots-layer"></g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Seçili Odak Göstergesi -->
+            <div class="mt-3 p-3 rounded-xl bg-med-950/80 border border-slate-800/90 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                        <i class="fa-solid fa-location-dot text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] text-slate-400">Aktif Stetoskop Konumu</div>
+                        <div id="active-spot-name" class="text-xs font-semibold text-white">Sağ Bazal (Midklaviküler 5. İKA)</div>
+                    </div>
+                </div>
+                <span id="spot-match-badge" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    Tipik Odak
+                </span>
+            </div>
+        </section>
+
+        <!-- SAĞ KOLON: Canlı Fonopnömogram & Klinik Eğitim Kartı -->
+        <section class="lg:col-span-4 xl:col-span-5 flex flex-col gap-4">
+
+            <!-- Ses Kontrol & Canlı Osiloskop Kartı -->
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex items-start justify-between gap-3 mb-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="sound-category-badge" class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                Normal Solunum Sesi
+                            </span>
+                            <span id="sound-timing-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800 text-slate-300">
+                                İnspiryum > Ekspiryum
+                            </span>
+                        </div>
+                        <h2 id="detail-sound-title" class="text-lg font-bold text-white mt-1 truncate">Veziküler Solunum Sesi</h2>
+                    </div>
+
+                    <!-- Oynat / Durdur Butonu (Sabit Konum & Sabit Genişlik) -->
+                    <button id="btn-play-toggle" onclick="toggleAudio()" class="w-36 shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-400 hover:to-teal-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-lg shadow-sky-500/20 transition-colors flex items-center justify-center gap-2">
+                        <i id="play-icon" class="fa-solid fa-play"></i>
+                        <span id="play-text">Sesi Dinle</span>
+                    </button>
+                </div>
+
+                <!-- Canlı Dalga Formu & Solunum Fazı Göstergesi -->
+                <div class="relative rounded-xl bg-med-950 border border-slate-800/90 p-2.5 overflow-hidden">
+                    <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1.5 px-1">
+                        <span class="flex items-center gap-1.5">
+                            <span id="live-led" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                            FONOPNÖMOGRAM (CANLI DALGA İZİ)
+                        </span>
+                        <span id="breath-phase-label" class="text-sky-400 font-semibold">HAZIR</span>
+                    </div>
+                    <canvas id="waveform-canvas" class="w-full h-24 rounded-lg block"></canvas>
+                </div>
+
+                <!-- Solunum Hızı & Ses Düzeyi Kontrolleri -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-800/80">
+                    <div class="bg-med-950/60 p-2.5 rounded-xl border border-slate-800/70">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400"><i class="fa-solid fa-lungs text-sky-400 mr-1"></i>Solunum Hızı</span>
+                            <span id="rr-value-label" class="font-mono font-semibold text-white">16 / dk</span>
+                        </div>
+                        <input id="rr-slider" type="range" min="12" max="26" value="16" oninput="updateRespRate(this.value)" class="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
+                    </div>
+
+                    <div class="bg-med-950/60 p-2.5 rounded-xl border border-slate-800/70">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400"><i class="fa-solid fa-volume-high text-teal-400 mr-1"></i>Stetoskop Kazancı</span>
+                            <span id="vol-value-label" class="font-mono font-semibold text-white">%85</span>
+                        </div>
+                        <input id="vol-slider" type="range" min="20" max="100" value="85" oninput="updateVolume(this.value)" class="w-full accent-teal-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Klinik Semiyoloji & Tıp Eğitimi Kartı -->
+            <div class="glass-panel rounded-2xl p-4 flex-1 space-y-3 overflow-y-auto">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-2.5 rounded-xl bg-med-950/60 border border-slate-800/80">
+                        <div class="text-[11px] text-slate-400">Akustik Karakter</div>
+                        <div id="detail-acoustic" class="text-xs font-semibold text-slate-100 mt-0.5">Alçak perdeli, yumuşak, hışırtılı</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-med-950/60 border border-slate-800/80">
+                        <div class="text-[11px] text-slate-400">I : E Oranı / Faz</div>
+                        <div id="detail-ie-ratio" class="text-xs font-semibold text-slate-100 mt-0.5">3 : 1 (Ekspiryum başı duyulur)</div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400 mb-1">Fizyopatoloji & Oluşum Mekanizması</h3>
+                    <p id="detail-mechanism" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        Havanın lobüler ve alveoler düzeyde türbülanstan laminer akıma geçerken parankim tarafından yüksek frekanslı bileşenlerinin süzülmesiyle oluşur.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-400 mb-1.5">İlişkili Klinik Durumlar & Ayırıcı Tanı</h3>
+                    <div id="detail-conditions" class="flex flex-wrap gap-1.5">
+                        <!-- JS ile rozetler eklenecek -->
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20">
+                    <div class="flex items-start gap-2">
+                        <i class="fa-solid fa-graduation-cap text-sky-400 mt-0.5 text-sm"></i>
+                        <div>
+                            <div class="text-xs font-semibold text-sky-300">Klinik Muayene İpucu</div>
+                            <p id="detail-pearl" class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                                Hastaya ağzı açık şekilde derin nefes alıp vermesini söyleyin; burundan nefes almak nazal türbülans nedeniyle yanlış ek seslere yol açabilir.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MOD 2: KLİNİK VAKA SINAVI ==================== -->
+    <main id="view-quiz" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 flex-col gap-4">
+
+        <!-- EKRAN A: Sınav Uzunluğu Seçimi -->
+        <div id="quiz-setup-card" class="glass-panel rounded-2xl p-6 sm:p-8 max-w-3xl mx-auto w-full my-auto">
+            <div class="text-center max-w-xl mx-auto">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-500/20 to-teal-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400 mx-auto mb-4">
+                    <i class="fa-solid fa-clipboard-check text-2xl"></i>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+                    OSCE & Klinik Akıl Yürütme Değerlendirmesi
+                </span>
+                <h2 class="text-xl sm:text-2xl font-bold text-white mt-3">Klinik Vaka Sınavı Yapılandırması</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+                    105 özgün klinik vaka havuzundan (18 normal, patolojik ve nadir akciğer sesinin tamamı dahil) rastgele seçilecek vakalarda anamnez, vital bulgular ve canlı oskültasyon kaydını değerlendirerek tanıya ulaşın.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-7">
+                <!-- 5 Soru -->
+                <button onclick="startQuizSession(5)" class="group text-left p-4 rounded-2xl bg-med-900/90 border border-slate-800 hover:border-sky-500/60 hover:bg-med-850 transition-all flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">5 SORU</span>
+                            <i class="fa-solid fa-bolt text-emerald-400 text-sm"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-3 group-hover:text-sky-300">Hızlı Pratik</h3>
+                        <p class="text-xs text-slate-400 mt-1">Kısa vizit öncesi temel ses tanıma tekrarı.</p>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span>Soru Başı: 20 Puan</span>
+                        <span class="text-sky-400 group-hover:translate-x-1 transition-transform">Başla →</span>
+                    </div>
+                </button>
+
+                <!-- 10 Soru -->
+                <button onclick="startQuizSession(10)" class="group text-left p-4 rounded-2xl bg-med-900/90 border-2 border-sky-500/50 hover:border-sky-400 hover:bg-med-850 transition-all flex flex-col justify-between relative shadow-lg shadow-sky-500/10">
+                    <span class="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500 text-slate-950">ÖNERİLEN</span>
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">10 SORU</span>
+                            <i class="fa-solid fa-stethoscope text-sky-400 text-sm"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-3 group-hover:text-sky-300">Standart Sınav</h3>
+                        <p class="text-xs text-slate-400 mt-1">Göğüs hastalıkları staj sonu değerlendirmesi.</p>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span>Soru Başı: 10 Puan</span>
+                        <span class="text-sky-400 group-hover:translate-x-1 transition-transform">Başla →</span>
+                    </div>
+                </button>
+
+                <!-- 15 Soru -->
+                <button onclick="startQuizSession(15)" class="group text-left p-4 rounded-2xl bg-med-900/90 border border-slate-800 hover:border-amber-500/60 hover:bg-med-850 transition-all flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">15 SORU</span>
+                            <i class="fa-solid fa-award text-amber-400 text-sm"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-3 group-hover:text-amber-300">Kapsamlı Sınav</h3>
+                        <p class="text-xs text-slate-400 mt-1">Nadir bulgular ve ayırıcı tanı ağırlıklı test.</p>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span>100 Puan Ölçeği</span>
+                        <span class="text-amber-400 group-hover:translate-x-1 transition-transform">Başla →</span>
+                    </div>
+                </button>
+
+                <!-- 20 Soru -->
+                <button onclick="startQuizSession(20)" class="group text-left p-4 rounded-2xl bg-med-900/90 border border-slate-800 hover:border-rose-500/60 hover:bg-med-850 transition-all flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">20 SORU</span>
+                            <i class="fa-solid fa-fire text-rose-400 text-sm"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mt-3 group-hover:text-rose-300">Uzmanlık Maratonu</h3>
+                        <p class="text-xs text-slate-400 mt-1">18 sesin tamamını kapsayan ileri düzey simülasyon.</p>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span>Soru Başı: 5 Puan</span>
+                        <span class="text-rose-400 group-hover:translate-x-1 transition-transform">Başla →</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- EKRAN B: Aktif Sınav Ekranı -->
+        <div id="quiz-active-card" class="hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+            <!-- Üst Bilgi & İlerleme Çubuğu -->
+            <div class="space-y-3 border-b border-slate-800 pb-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                Kör Oskültasyon Sınavı
+                            </span>
+                            <span id="quiz-case-id-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800 text-slate-300">
+                                Vaka #001 / 105
+                            </span>
+                            <span id="quiz-progress-text" class="text-xs font-mono font-semibold text-sky-400">Soru 1 / 10</span>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-bold text-white mt-1">Hastayı Dinleyin ve Oskültasyon Bulgunuzu Seçin</h2>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <div class="px-3 py-1.5 rounded-xl bg-med-950 border border-slate-800 text-xs font-mono">
+                            <span class="text-slate-400">Puan: </span>
+                            <span id="quiz-live-score" class="text-emerald-400 font-bold">0</span>
+                            <span class="text-slate-500"> / 100</span>
+                        </div>
+                        <button onclick="resetToQuizSetup()" title="Sınavı Sonlandır" class="px-3 py-2 rounded-xl bg-med-900 hover:bg-rose-500/15 border border-slate-700 hover:border-rose-500/40 text-xs font-medium text-slate-300 hover:text-rose-300 transition">
+                            <i class="fa-solid fa-xmark mr-1"></i>Çıkış
+                        </button>
+                    </div>
+                </div>
+
+                <!-- İlerleme Çubuğu -->
+                <div class="w-full h-2 bg-med-950 rounded-full overflow-hidden border border-slate-800/80">
+                    <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <!-- Klinik Vaka Anamnez Kutusu & Vital Bulgular -->
+            <div class="p-4 rounded-2xl bg-med-950/90 border border-slate-800 space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+                            <i class="fa-solid fa-hospital-user text-lg"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs text-slate-400">Klinik Senaryo & Fizik Muayene</div>
+                            <div id="quiz-patient-vitals" class="text-xs font-mono text-emerald-400 mt-0.5 truncate">TA: 120/80 mmHg | Nabız: 88/dk | SpO₂: %96 | SS: 18/dk</div>
+                        </div>
+                    </div>
+
+                    <button id="btn-quiz-play" onclick="toggleQuizAudio()" class="w-44 shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+                        <i id="quiz-play-icon" class="fa-solid fa-play"></i>
+                        <span id="quiz-play-text">Hastayı Dinle</span>
+                    </button>
+                </div>
+
+                <p id="quiz-case-story" class="text-sm text-slate-200 leading-relaxed pt-2 border-t border-slate-800/70">
+                    Vaka yükleniyor...
+                </p>
+
+                <!-- Sınav Fonopnömogram Monitörü -->
+                <div class="rounded-xl bg-med-900/70 border border-slate-800/80 p-2">
+                    <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1 px-1">
+                        <span>STETOSKOP MONİTÖRÜ (GİZLİ KAYIT)</span>
+                        <span id="quiz-breath-phase" class="text-emerald-400">DİNLEMEYE HAZIR</span>
+                    </div>
+                    <canvas id="quiz-waveform-canvas" class="w-full h-14 rounded block"></canvas>
+                </div>
+            </div>
+
+            <!-- 4 Şıklı Cevap Alanı -->
+            <div id="quiz-options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- JS ile 4 seçenek eklenecek -->
+            </div>
+
+            <!-- Geri Bildirim & Sonraki Soru Butonu -->
+            <div id="quiz-feedback-box" class="hidden p-4 rounded-2xl border space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <i id="quiz-feedback-icon" class="fa-solid fa-circle-check text-xl mt-0.5"></i>
+                        <div>
+                            <h4 id="quiz-feedback-title" class="font-bold text-sm">Doğru Tanı!</h4>
+                            <p id="quiz-feedback-desc" class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed"></p>
+                        </div>
+                    </div>
+                    <button id="btn-next-question" onclick="nextQuizQuestion()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm shrink-0 transition">
+                        Sonraki Vaka →
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- EKRAN C: Sınav Sonuç Karnesi & Puanlama Sistemi -->
+        <div id="quiz-result-card" class="hidden glass-panel rounded-2xl p-6 sm:p-8 max-w-4xl mx-auto w-full space-y-6">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-800 pb-6">
+                <div class="flex items-center gap-4 text-center sm:text-left">
+                    <div id="result-grade-badge" class="w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex flex-col items-center justify-center text-slate-950 shadow-xl shrink-0">
+                        <span class="text-[10px] font-bold uppercase tracking-wider">NOT</span>
+                        <span id="result-letter-grade" class="text-3xl font-extrabold leading-none mt-0.5">AA</span>
+                    </div>
+                    <div>
+                        <span id="result-level-tag" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Üstün Klinik Başarı
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-white mt-1.5">Oskültasyon Sınavı Tamamlandı</h2>
+                        <p id="result-summary-text" class="text-xs sm:text-sm text-slate-400 mt-1">
+                            Klinik vaka değerlendirme performans dökümünüz aşağıdadır.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="text-center sm:text-right bg-med-950/90 px-5 py-3.5 rounded-2xl border border-slate-800">
+                    <div class="text-xs text-slate-400 uppercase tracking-wider">Toplam Puan</div>
+                    <div class="text-3xl font-mono font-extrabold text-sky-400 mt-0.5">
+                        <span id="result-total-score">90</span><span class="text-base text-slate-500"> / 100</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- İstatistik Kartları -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="p-3.5 rounded-xl bg-med-950/70 border border-slate-800 text-center">
+                    <div class="text-xs text-slate-400">Doğru Tanı</div>
+                    <div id="result-correct-count" class="text-xl font-mono font-bold text-emerald-400 mt-1">9</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-med-950/70 border border-slate-800 text-center">
+                    <div class="text-xs text-slate-400">Hatalı Tanı</div>
+                    <div id="result-wrong-count" class="text-xl font-mono font-bold text-rose-400 mt-1">1</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-med-950/70 border border-slate-800 text-center">
+                    <div class="text-xs text-slate-400">Başarı Yüzdesi</div>
+                    <div id="result-accuracy-pct" class="text-xl font-mono font-bold text-sky-400 mt-1">%90</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-med-950/70 border border-slate-800 text-center">
+                    <div class="text-xs text-slate-400">En Uzun Doğru Seri</div>
+                    <div id="result-streak-count" class="text-xl font-mono font-bold text-amber-400 mt-1">6</div>
+                </div>
+            </div>
+
+            <!-- Vaka Bazlı Performans Dökümü -->
+            <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Vaka Bazlı Değerlendirme Dökümü</h3>
+                <div id="result-breakdown-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    <!-- JS ile vaka özeti doldurulacak -->
+                </div>
+            </div>
+
+            <!-- Alt Aksiyon Butonları -->
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button onclick="switchMode('lab')" class="px-4 py-2.5 rounded-xl bg-med-900 hover:bg-med-800 border border-slate-700 text-xs sm:text-sm font-medium text-slate-200 transition">
+                    <i class="fa-solid fa-lungs mr-1.5 text-sky-400"></i>Laboratuvarda Sesleri Tekrar Et
+                </button>
+                <button onclick="resetToQuizSetup()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-400 hover:to-teal-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-lg shadow-sky-500/20 transition">
+                    <i class="fa-solid fa-rotate-right mr-1.5"></i>Yeni Sınav Başlat
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * 1. AKCİĞER SESLERİ VERİ TABANI (18 NORMAL, PATOLOJİK VE NADİR SES)
+         */
+        const LUNG_SOUNDS = [
+            // NORMAL SOLUNUM SESLERİ
+            {
+                id: 'vesicular',
+                name: 'Veziküler Solunum Sesi',
+                subtitle: 'Normal Periferik Parankim Sesi',
+                category: 'Normal Solunum Sesleri',
+                badgeColor: 'emerald',
+                timing: 'İnspiryum > Ekspiryum',
+                acoustic: 'Alçak perdeli (100–200 Hz), yumuşak, hışırtılı',
+                ieRatio: '3 : 1 (Ekspiryumun yalnızca ilk 1/3’ü duyulur)',
+                mechanism: 'Havanın lobüler ve alveoler düzeyde türbülanstan laminer akıma geçerken sağlam akciğer parankimi tarafından yüksek frekanslı seslerin süzülmesiyle oluşur.',
+                conditions: ['Sağlıklı Akciğer Parankimi', 'Normal Fizik Muayene Bulgusu'],
+                pearl: 'İnspiryum ve ekspiryum arasında duraklama (sessiz aralık) yoktur. Parankim konsolidasyonu veya plevral efüzyonda şiddeti azalır.',
+                spots: ['ant_r_upper', 'ant_l_upper', 'ant_r_mid', 'ant_l_mid', 'ant_r_lower', 'ant_l_lower', 'post_r_mid', 'post_l_mid', 'post_r_base', 'post_l_base'],
+                synthType: 'vesicular'
+            },
+            {
+                id: 'bronchovesicular',
+                name: 'Bronkoveziküler Solunum Sesi',
+                subtitle: 'Santral Büyük Hava Yolu Geçiş Sesi',
+                category: 'Normal Solunum Sesleri',
+                badgeColor: 'emerald',
+                timing: 'İnspiryum = Ekspiryum',
+                acoustic: 'Orta perdeli (200–400 Hz), orta şiddette',
+                ieRatio: '1 : 1 (İnspiryum ve ekspiryum eşit süreli)',
+                mechanism: 'Ana bronşlar ile çevreleyen alveoler dokunun akustik özelliklerinin birleşiminden kaynaklanır. Anterior 1.-2. interkostal aralık ve posterior interskapuler bölgede normaldir.',
+                conditions: ['Normal Santral Oskültasyon', 'Periferde duyulursa: Erken Konsolidasyon'],
+                pearl: 'Skapula medialinde veya manubrium komşuluğunda duyulması normaldir; ancak akciğer bazallerinde duyulması erken pnömonik konsolidasyon lehinedir.',
+                spots: ['ant_r_ic2', 'ant_l_ic2', 'post_r_interscap', 'post_l_interscap'],
+                synthType: 'bronchovesicular'
+            },
+            {
+                id: 'bronchial',
+                name: 'Bronşiyal (Tubuler) Solunum Sesi',
+                subtitle: 'Yüksek Perdeli Büyük Hava Yolu Sesi',
+                category: 'Normal Solunum Sesleri',
+                badgeColor: 'sky',
+                timing: 'Ekspiryum > İnspiryum',
+                acoustic: 'Yüksek perdeli (400–800 Hz), sert, boru içi üfleme',
+                ieRatio: '1 : 2 (Fazlar arası belirgin sessiz boşluk)',
+                mechanism: 'Normalde yalnızca manubrium sterni üzerinde duyulur. Periferik akciğer parankimi sıvı/eksuda ile dolduğunda (konsolidasyon) ses iletimi artar ve bronşiyal ses periferde duyulur.',
+                conditions: ['Lober Pnömoni (Konsolidasyon)', 'Masif Plevral Efüzyon Üst Sınırı', 'Kompresyon Atelektazisi'],
+                pearl: 'İnspiryum bittikten sonra kısa bir sessiz duraklama olur ve ardından daha uzun, sert bir ekspiryum duyulur.',
+                spots: ['ant_manubrium', 'ant_r_mid', 'post_r_mid'],
+                synthType: 'bronchial'
+            },
+            {
+                id: 'tracheal',
+                name: 'Trakeal Solunum Sesi',
+                subtitle: 'Suprasternal Çentik Referans Sesi',
+                category: 'Normal Solunum Sesleri',
+                badgeColor: 'sky',
+                timing: 'İnspiryum = Ekspiryum (Sert)',
+                acoustic: 'Çok yüksek perdeli (500–1000 Hz), kaba, şiddetli',
+                ieRatio: '1 : 1 (Belirgin duraklamalı)',
+                mechanism: 'Ekstratorasik trakea içerisindeki yüksek hızlı türbülan hava akımının doğrudan stetoskop diyaframına iletilmesiyle oluşur.',
+                conditions: ['Suprasternal Çentik Normal Bulgusu', 'Üst Hava Yolu Akustik Referansı'],
+                pearl: 'Stetoskop kontrolü ve üst hava yolu açıklığını değerlendirmek için boyun ön yüzünde suprasternal çentik üzerinde dinlenir.',
+                spots: ['ant_trachea'],
+                synthType: 'tracheal'
+            },
+
+            // SÜREKLİ EK SESLER (MÜZİKAL)
+            {
+                id: 'wheezing',
+                name: 'Wheezing (Sibilan Ronküs)',
+                subtitle: 'Tiz, Islık Benzeri Müzikal Ek Ses',
+                category: 'Sürekli Ek Sesler (Müzikal)',
+                badgeColor: 'amber',
+                timing: 'Ağırlıklı Ekspiratuvar',
+                acoustic: 'Yüksek frekanslı (>400 Hz), müzikal, ıslık sesi',
+                ieRatio: 'Uzamış Ekspiryum',
+                mechanism: 'Bronkospazm, mukozal ödem veya sekresyon nedeniyle daralmış küçük-orta çaplı hava yollarının duvarlarının hava akımıyla titreşmesi (flutter) sonucu oluşur.',
+                conditions: ['Bronşiyal Astım Atağı', 'KOAH Akut Alevlenme', 'Akut Bronşiolit', 'Anafilaksi / Bronkospazm'],
+                pearl: 'Polifonik wheezing yaygın hava yolu daralmasını (Astım/KOAH) gösterirken, tek bir odakta sabit monofonik wheezing endobronşiyal tümör veya yabancı cismi düşündürür.',
+                spots: ['ant_r_mid', 'ant_l_mid', 'ant_r_lower', 'ant_l_lower', 'post_r_mid', 'post_l_mid'],
+                synthType: 'wheezing'
+            },
+            {
+                id: 'rhonchi',
+                name: 'Ronküs (Sonor Ronküs)',
+                subtitle: 'Pes Perdeli, Horultu Benzeri Ek Ses',
+                category: 'Sürekli Ek Sesler (Müzikal)',
+                badgeColor: 'amber',
+                timing: 'İnspiryum ve/veya Ekspiryum',
+                acoustic: 'Alçak frekanslı (<200 Hz), kaba, horultu tarzında',
+                ieRatio: 'Değişken (Öksürükle değişir)',
+                mechanism: 'Büyük ve orta çaplı bronşların lümeninde biriken koyu, yapışkan mukus veya balgam plaklarının hava akımıyla titreşmesiyle meydana gelir.',
+                conditions: ['Kronik Bronşit (KOAH)', 'Akut Bronşit', 'Bronşiektazi', 'Kistik Fibrozis'],
+                pearl: 'Hastayı öksürttükten sonra sesin yer değiştirmesi veya kaybolması, sesin sabit bir anatomik darlıktan değil mobil sekresyondan kaynaklandığını kanıtlar.',
+                spots: ['ant_r_ic2', 'ant_l_ic2', 'post_r_interscap', 'post_l_interscap', 'post_r_mid', 'post_l_mid'],
+                synthType: 'rhonchi'
+            },
+            {
+                id: 'stridor',
+                name: 'Stridor',
+                subtitle: 'Acil Üst Hava Yolu Obstrüksiyon Sesi',
+                category: 'Sürekli Ek Sesler (Müzikal)',
+                badgeColor: 'rose',
+                timing: 'Ağırlıklı İnspiratuvar',
+                acoustic: 'Çok yüksek perdeli, keskin, tek tonlu (monofonik)',
+                ieRatio: 'Uzamış İnspiryum',
+                mechanism: 'Larinks, glottis veya ekstratorasik trakeadaki ciddi darlıktan yüksek hızla geçen havanın oluşturduğu yoğun türbülans sesidir. Çoğu zaman stetoskopsuz bile duyulur.',
+                conditions: ['Krup (Laringotrakeobronşit)', 'Epiglottit', 'Yabancı Cisim Aspirasyonu', 'Post-ekstübasyon Laringeal Ödem', 'Vokal Kord Paralizisi'],
+                pearl: 'İnspiratuvar stridor tıbbi bir acildir! Suprasternal çekilme, takipne ve siyanoz eşlik ediyorsa hava yolu güvenliği derhal sağlanmalıdır.',
+                spots: ['ant_trachea', 'ant_manubrium'],
+                synthType: 'stridor'
+            },
+            {
+                id: 'squawk',
+                name: 'Squawk (Kısa İnspiratuvar Cıyaklama)',
+                subtitle: 'Geç İnspiratuvar Kısa Müzikal Ses',
+                category: 'Sürekli Ek Sesler (Müzikal)',
+                badgeColor: 'amber',
+                timing: 'Geç İnspiryum',
+                acoustic: 'Kısa süreli (<200 ms), tiz, cıyaklama tarzında',
+                ieRatio: 'İnspiryum sonu rallere eşlik eder',
+                mechanism: 'Kollabe olmuş distal hava yollarının inspiryumun sonuna doğru aniden açılırken kısa süreli rezonansa girmesiyle oluşur; genellikle geç inspiratuvar rallerle birliktedir.',
+                conditions: ['Hipersensitivite Pnömonisi', 'İnterstisyel Akciğer Hastalığı', 'Bronşiolitis Obliterans', 'Atipik Pnömoniler'],
+                pearl: 'Kuş cıvıltısına benzer; hipersensitivite pnömonisi (çiftçi akciğeri) olan hastalarda klasik bir oskültasyon ipucudur.',
+                spots: ['post_r_base', 'post_l_base', 'ant_r_lower', 'ant_l_lower'],
+                synthType: 'squawk'
+            },
+
+            // KESİNTİLİ EK SESLER (RALLER)
+            {
+                id: 'fine_crackles',
+                name: 'İnce Raller (Velcro Raller)',
+                subtitle: 'Geç İnspiratuvar Çıtırtı Sesleri',
+                category: 'Kesintili Ek Sesler (Raller)',
+                badgeColor: 'rose',
+                timing: 'Geç İnspiryum',
+                acoustic: 'Yüksek frekanslı, kısa (<5 ms), cırt-cırt (Velcro) sesi',
+                ieRatio: 'İnspiryum sonu patlamalar',
+                mechanism: 'Ekspiryumda kapanmış olan küçük distal hava yollarının ve alveollerin inspiryum sonundaki yüksek transpulmoner basınçla aniden patlar tarzda açılmasıyla oluşur.',
+                conditions: ['İdiyopatik Pulmoner Fibrozis (İPF)', 'Konjestif Kalp Yetmezliği (Kardiyojenik Pulmoner Ödem)', 'Asbestozis / İnterstisyel Pnömoni'],
+                pearl: 'Öksürükle kaybolmaz! İPF hastalarında bazallerde duyulan ince raller iki cırt-cırt bandın birbirinden ayrılması (Velcro) sesine benzetilir.',
+                spots: ['post_r_base', 'post_l_base', 'ant_r_lower', 'ant_l_lower'],
+                synthType: 'fine_crackles'
+            },
+            {
+                id: 'coarse_crackles',
+                name: 'Kaba Raller',
+                subtitle: 'Erken İnspiratuvar & Ekspiratuvar Fokurtu',
+                category: 'Kesintili Ek Sesler (Raller)',
+                badgeColor: 'amber',
+                timing: 'Erken İnspiryum ve Ekspiryum',
+                acoustic: 'Alçak frekanslı, uzun (>15 ms), kaba fokurtu/baloncuk',
+                ieRatio: 'Solunum fazı başında belirgin',
+                mechanism: 'Büyük ve orta çaplı bronşlardaki bol sıvı ve sekresyon tabakalarının içinden hava kabarcıklarının geçmesiyle oluşur.',
+                conditions: ['Şiddetli Bronşiektazi', 'Akut Akciğer Ödemi (İleri Evre)', 'Pürülan Pnömoni', 'Aspirasyon Pnömonisi'],
+                pearl: 'İnce rallerin aksine öksürük ve postüral drenaj sonrasında sesin şiddeti ve karakteri belirgin şekilde değişir.',
+                spots: ['post_r_base', 'post_l_base', 'post_r_mid', 'post_l_mid', 'ant_r_lower'],
+                synthType: 'coarse_crackles'
+            },
+
+            // NADİR & ÖZEL OSKÜLTASYON BULGULARI
+            {
+                id: 'amphoric',
+                name: 'Amforik Solunum Sesi',
+                subtitle: 'Boş Testiye Üfleme Benzeri Kaviter Ses',
+                category: 'Nadir & Özel Oskültasyon Bulguları',
+                badgeColor: 'rose',
+                timing: 'İnspiryum ve Ekspiryum (Metalik Rezonans)',
+                acoustic: 'Yüksek perdeli, boş, metalik yankılı kaviter ses',
+                ieRatio: '1 : 1.5 (Harmonik rezonanslı)',
+                mechanism: 'Bronşla doğrudan bağlantılı, duvarları sert ve çapı >4–6 cm olan büyük bir akciğer kavitesinin (kavern) veya açık bronkoplevral fistüllü pnömotoraksın rezonatör gibi davranmasıyla oluşur.',
+                conditions: ['Kaviter Akciğer Tüberkülozu', 'Büyük Akciğer Apsesi (Drene Olmuş)', 'Açık Bronkoplevral Fistüllü Pnömotoraks', 'Nekrotizan Yassı Hücreli Akciğer Kanseri'],
+                pearl: 'Boş bir cam şişenin veya testinin ağzına yatay olarak üflendiğinde çıkan yankılı sese benzer; apikal bölgelerde duyulması tüberküloz kaverni için tipiktir.',
+                spots: ['ant_r_upper', 'ant_l_upper', 'post_r_interscap'],
+                synthType: 'amphoric'
+            },
+            {
+                id: 'whooping',
+                name: 'Whooping (Boğmaca İç Çekme Sesi)',
+                subtitle: 'Paroksismal Öksürük Sonrası İnspiratuvar Ses',
+                category: 'Nadir & Özel Oskültasyon Bulguları',
+                badgeColor: 'rose',
+                timing: 'Öksürük Nöbeti Sonrası Derin İnspiryum',
+                acoustic: 'Çok yüksek perdeli, keskin, boğuk "whoop" iç çekmesi',
+                ieRatio: 'Ardışık ekspiratuvar öksürükler + ani tiz inspiryum',
+                mechanism: 'Bordetella pertussis enfeksiyonunda tek nefeste ardı ardına gelen boğucu ekspiratuvar öksürük nöbetlerinin hemen ardından, kısmen kapalı kalan glottisten hızla hava çekilmesiyle oluşur.',
+                conditions: ['Boğmaca (Pertussis - Paroksismal Evre)', 'Parapertussis Enfeksiyonu', 'Ağır Trakeobronşit'],
+                pearl: 'Aşısız çocuklarda ve bağışıklığı azalmış erişkinlerde öksürük nöbeti sonunda siyanoz, kusma ve karakteristik tiz "whoop" sesi tanı koydurucudur.',
+                spots: ['ant_trachea', 'ant_manubrium', 'ant_r_ic2'],
+                synthType: 'whooping'
+            },
+            {
+                id: 'post_tussive_crackles',
+                name: 'Post-Tussif Raller',
+                subtitle: 'Öksürük Sonrası Ortaya Çıkan Raller',
+                category: 'Nadir & Özel Oskültasyon Bulguları',
+                badgeColor: 'amber',
+                timing: 'Öksürük Sonrası İlk Derin İnspiryum',
+                acoustic: 'Sakin solunumda yok; öksürük sonrası ince-orta çıtırtılar',
+                ieRatio: 'Öksürük manevrası ile tetiklenir',
+                mechanism: 'Sakin solunumda kapalı veya yapışık duran apikal alveol ve bronşiyollerin, güçlü bir ekspiratuvar öksürük manevrasının ardından alınan derin inspiryumda açılmasıyla ortaya çıkar.',
+                conditions: ['Erken Reaktivasyon Akciğer Tüberkülozu (Apikal)', 'Erken Evre Sol Kalp Yetmezliği', 'Subklinik Bronşiektazi'],
+                pearl: 'Klinik muayene tekniği: Hastaya nefesini sonuna kadar verdirin, kısa bir öksürük yaptırın ve hemen ardından derin nefes aldırırken apeksleri dinleyin.',
+                spots: ['ant_r_upper', 'ant_l_upper', 'post_r_interscap', 'post_l_interscap'],
+                synthType: 'post_tussive'
+            },
+            {
+                id: 'egophony',
+                name: 'Egofoni ("E" → "A" Dönüşümü)',
+                subtitle: 'Nazal Keçi Melemesi Benzeri Vokal Rezonans',
+                category: 'Nadir & Özel Oskültasyon Bulguları',
+                badgeColor: 'sky',
+                timing: 'Fonasyon Sırasında (Hasta "E" Derken)',
+                acoustic: 'Tiz, genizden gelen (nazal), keçi melemesi tarzında "A" sesi',
+                ieRatio: 'Vokal Rezonans Muayenesi',
+                mechanism: 'Konsolide akciğer dokusu veya plevral efüzyonun hemen üzerindeki komprese parankim, sesin alçak frekanslarını süzüp yüksek harmonikleri geçirerek "E" ünlüsünü nazal "A" sesine dönüştürür.',
+                conditions: ['Lober Pnömoni (Konsolidasyon)', 'Plevral Efüzyon Üst Sınırı (Kompresyon Alanı)', 'Akciğer Enfarktüsü'],
+                pearl: 'Hastaya sürekli "Eeee" dedirtirken stetoskopla "Aaaa" duyulması pozitif egofonidir ve altta yatan konsolidasyonu kesinleştirir.',
+                spots: ['post_r_mid', 'post_l_mid', 'post_r_base', 'ant_r_mid'],
+                synthType: 'egophony'
+            },
+            {
+                id: 'bronchophony',
+                name: 'Bronkofoni & Fısıltı Pektorilokisi',
+                subtitle: 'Konsolidasyonda Artmış Konuşma İletimi',
+                category: 'Nadir & Özel Oskültasyon Bulguları',
+                badgeColor: 'sky',
+                timing: 'Fonasyon / Fısıltı Sırasında ("99" / "1-2-3")',
+                acoustic: 'Net, yüksek şiddetli ve anlaşılır hece iletimi',
+                ieRatio: 'Vokal Rezonans Muayenesi',
+                mechanism: 'Normal hava dolu alveoller konuşma seslerini boğuklaştırır. Alveoller eksuda ile dolduğunda (konsolidasyon) ses dalgaları katı-sıvı ortamda çok hızlı ve net iletilir.',
+                conditions: ['Lober Pnömoni', 'Tüberküloz Konsolidasyonu', 'Tümöre Bağlı Obstrüktif Pnömoni'],
+                pearl: 'Hastaya fısıltıyla "1-2-3" dedirttiğinizde kelimeler kulağınızın dibinde fısıldanıyormuş gibi net duyuluyorsa (fısıltı pektorilokisi) konsolidasyon mevcuttur.',
+                spots: ['post_r_mid', 'post_l_mid', 'ant_r_mid', 'ant_l_mid'],
+                synthType: 'bronchophony'
+            },
+
+            // DİĞER PATOLOJİK SESLER & BULGULAR
+            {
+                id: 'pleural_rub',
+                name: 'Plevral Frotman (Sürtünme Sesi)',
+                subtitle: 'İnflamatuvar Plevra Yaprakları Sürtünmesi',
+                category: 'Diğer Patolojik Sesler & Bulgular',
+                badgeColor: 'rose',
+                timing: 'İnspiryum ve Ekspiryum (Bifazik)',
+                acoustic: 'Kaba, gıcırdayan, deri/karda yürüme sesi',
+                ieRatio: 'Her iki fazda simetrik gıcırtı',
+                mechanism: 'Fibrinöz eksuda nedeniyle pürüzlenmiş visseral ve paryetal plevra yapraklarının solunum hareketi sırasında birbirine sürtünmesiyle oluşur.',
+                conditions: ['Plörezi (Kuru Plevrit)', 'Pulmoner Emboli (Plevral İrritasyon)', 'Üremik Plevrit', 'Mezotelyoma'],
+                pearl: 'Nefes tutturulduğunda plevral frotman durur (perikardiyal frotman ise kalp atımıyla devam eder). Plevral efüzyon gelişip yapraklar ayrılınca ses kaybolur.',
+                spots: ['ant_r_lower', 'ant_l_lower', 'post_r_base', 'post_l_base'],
+                synthType: 'pleural_rub'
+            },
+            {
+                id: 'hamman',
+                name: 'Hamman Bulgusu (Mediastinal Çıtırtı)',
+                subtitle: 'Kalp Atımıyla Senkron Mediastinal Krepitasyon',
+                category: 'Diğer Patolojik Sesler & Bulgular',
+                badgeColor: 'rose',
+                timing: 'Sistol Senkronlu (Nefes Tutulsa Bile Duyulur)',
+                acoustic: 'Kuru, keskin çıtırtı ve patlama sesleri',
+                ieRatio: 'Kalp ritmiyle eşzamanlı',
+                mechanism: 'Pnömomediastinumda mediastinal dokular arasına kaçan serbest hava kabarcıklarının kalbin sistolik hareketleriyle sıkışıp yer değiştirmesiyle oluşur.',
+                conditions: ['Spontan Pnömomediastinum', 'Boerhaave Sendromu (Özofagus Rüptürü)', 'Barotravma / Künt Göğüs Travması', 'Sol Taraf Pnömotoraks'],
+                pearl: 'Hasta sol yan dekübit pozisyonuna yatırıldığında ve prekordiyum üzerinde dinlendiğinde en belirgin hale gelir.',
+                spots: ['ant_l_ic2', 'ant_l_mid', 'ant_manubrium'],
+                synthType: 'hamman'
+            },
+            {
+                id: 'silent_chest',
+                name: 'Sessiz Akciğer (Silent Chest)',
+                subtitle: 'Kritik Hava Akımı Durması Bulgusu',
+                category: 'Diğer Patolojik Sesler & Bulgular',
+                badgeColor: 'rose',
+                timing: 'Solunum Sesleri Yok / Minimal',
+                acoustic: 'Neredeyse tam sessizlik (Hava girişi yok)',
+                ieRatio: 'Akım saptanamıyor',
+                mechanism: 'Status astmatikus veya ağır KOAH atağında bronşların aşırı daralması nedeniyle wheezing oluşturacak kadar bile hava akımının kalmamasıdır; ya da masif pnömotoraks/efüzyon varlığıdır.',
+                conditions: ['Status Astmatikus (Hayatı Tehdit Eden Astım)', 'Tansiyon Pnömotoraks (Tek Taraflı)', 'Masif Plevral Efüzyon (Tek Taraflı)', 'Total Atelektazi'],
+                pearl: 'Astım atağındaki bir hastada wheezing’in aniden kaybolması iyileşme değil, solunum yetmezliğinin ve entübasyon ihtiyacının habercisidir!',
+                spots: ['ant_r_lower', 'ant_l_lower', 'post_r_base', 'post_l_base'],
+                synthType: 'silent_chest'
+            }
+        ];
+
+        /**
+         * 2. ANATOMİK OSKÜLTASYON ODAKLARI
+         */
+        const TORSO_SPOTS = {
+            anterior: [
+                { id: 'ant_trachea', label: 'Trakeal Odak (Suprasternal Çentik)', x: 160, y: 48 },
+                { id: 'ant_manubrium', label: 'Manubrium Sterni (Santral Bronşiyal)', x: 160, y: 86 },
+                { id: 'ant_r_upper', label: 'Sağ Apeks / Supraklaviküler', x: 120, y: 84 },
+                { id: 'ant_l_upper', label: 'Sol Apeks / Supraklaviküler', x: 200, y: 84 },
+                { id: 'ant_r_ic2', label: 'Sağ 2. İnterkostal Aralık', x: 122, y: 122 },
+                { id: 'ant_l_ic2', label: 'Sol 2. İnterkostal Aralık', x: 198, y: 122 },
+                { id: 'ant_r_mid', label: 'Sağ Orta Zon (4. İKA)', x: 112, y: 175 },
+                { id: 'ant_l_mid', label: 'Sol Orta Zon (4. İKA)', x: 208, y: 175 },
+                { id: 'ant_r_lower', label: 'Sağ Bazal (Midklaviküler 5. İKA)', x: 105, y: 235 },
+                { id: 'ant_l_lower', label: 'Sol Bazal (Midklaviküler 5. İKA)', x: 215, y: 235 }
+            ],
+            posterior: [
+                { id: 'post_r_interscap', label: 'Sağ Üst İnterkapuler (T2-T3)', x: 130, y: 110 },
+                { id: 'post_l_interscap', label: 'Sol Üst İnterkapuler (T2-T3)', x: 190, y: 110 },
+                { id: 'post_r_mid', label: 'Sağ Alt İnterkapuler (T6)', x: 125, y: 175 },
+                { id: 'post_l_mid', label: 'Sol Alt İnterkapuler (T6)', x: 195, y: 175 },
+                { id: 'post_r_base', label: 'Sağ Posterior Bazal (T9-T10)', x: 110, y: 242 },
+                { id: 'post_l_base', label: 'Sol Posterior Bazal (T9-T10)', x: 210, y: 242 }
+            ]
+        };
+
+        /**
+         * 3. 105 ÖZGÜN KLİNİK VAKA HAVUZU (18 SESİN TAMAMINI KAPSAR)
+         */
+        const QUIZ_CASES = [
+            { soundId: 'vesicular', vitals: 'TA: 118/76 mmHg | Nabız: 74/dk | SpO₂: %99 | SS: 14/dk', story: '22 yaşında tıp fakültesi öğrencisi periyodik sağlık taraması için başvuruyor. Sigara öyküsü yok, efor dispnesi veya öksürük tarif etmiyor. Stetoskopla sağ 5. interkostal aralık midklaviküler hat üzerinde oskültasyon yapılıyor.', options: ['vesicular', 'bronchial', 'fine_crackles', 'wheezing'], explanation: 'Sağlıklı akciğer periferinde inspiryumun ekspiryuma göre belirgin uzun ve yumuşak duyulduğu normal veziküler solunum sesi izlenir.' },
+            { soundId: 'vesicular', vitals: 'TA: 124/80 mmHg | Nabız: 78/dk | SpO₂: %98 | SS: 15/dk', story: '35 yaşında kadın hasta cerrahi öncesi rutin preoperatif değerlendirmede muayene ediliyor. Ek hastalığı bulunmayan hastanın posterior bazal bölgeleri dinleniyor.', options: ['vesicular', 'coarse_crackles', 'pleural_rub', 'rhonchi'], explanation: 'Normal akciğer bazallerinde ek ses olmaksızın alçak perdeli, hışırtılı veziküler solunum sesi duyulur.' },
+            { soundId: 'vesicular', vitals: 'TA: 112/70 mmHg | Nabız: 82/dk | SpO₂: %99 | SS: 16/dk', story: '19 yaşında profesyonel yüzücü spor lisansı yenileme muayenesinde değerlendiriliyor. Göğüs ekspansiyonu simetrik ve perküsyonda sonorite doğal.', options: ['vesicular', 'bronchovesicular', 'silent_chest', 'squawk'], explanation: 'Periferik parankim alanlarında inspiryum > ekspiryum oranına sahip normal veziküler ses alınır.' },
+            { soundId: 'vesicular', vitals: 'TA: 130/82 mmHg | Nabız: 76/dk | SpO₂: %97 | SS: 15/dk', story: '48 yaşında erkek hasta atipik göğüs ağrısı nedeniyle acile başvuruyor. EKG, troponin ve D-dimer normal saptanan hastanın midaksiller hattı dinleniyor.', options: ['vesicular', 'pleural_rub', 'hamman', 'bronchial'], explanation: 'Kardiyopulmoner patoloji saptanmayan hastada periferik akciğer alanlarında normal veziküler ses duyulur.' },
+            { soundId: 'vesicular', vitals: 'TA: 115/74 mmHg | Nabız: 70/dk | SpO₂: %99 | SS: 14/dk', story: '28 yaşında gebe hasta (24. gebelik haftası) fizyolojik dispne hissiyle başvuruyor. Akciğer bazallerinde oskültasyon yapılıyor.', options: ['vesicular', 'fine_crackles', 'wheezing', 'bronchial'], explanation: 'Gebelikte progesteron kaynaklı hiperventilasyon hissine rağmen akciğer parankimi normaldir ve veziküler ses duyulur.' },
+            { soundId: 'vesicular', vitals: 'TA: 122/78 mmHg | Nabız: 72/dk | SpO₂: %98 | SS: 15/dk', story: '41 yaşında erkek hasta check-up kapsamında değerlendiriliyor. Sol anterolateral hemitoraks 4. interkostal aralıkta oskültasyon uygulanıyor.', options: ['vesicular', 'tracheal', 'coarse_crackles', 'stridor'], explanation: 'Sağlıklı sol orta-alt zonda yumuşak, kesintisiz veziküler solunum sesi alınır.' },
+
+            { soundId: 'bronchovesicular', vitals: 'TA: 120/78 mmHg | Nabız: 76/dk | SpO₂: %98 | SS: 16/dk', story: '26 yaşında sağlıklı erkek hastada skapula medial kenarı ile vertebra arasındaki interskapuler bölgede oskültasyon yapılıyor.', options: ['bronchovesicular', 'stridor', 'fine_crackles', 'pleural_rub'], explanation: 'Posterior interskapuler bölge ve anterior 1.-2. interkostal aralıkta inspiryum ve ekspiryumun eşit süreli olduğu bronkoveziküler ses normaldir.' },
+            { soundId: 'bronchovesicular', vitals: 'TA: 116/74 mmHg | Nabız: 80/dk | SpO₂: %98 | SS: 16/dk', story: '31 yaşında kadın hastanın sağ 2. interkostal aralığında sternum komşuluğunda oskültasyon gerçekleştiriliyor. Hasta asemptomatiktir.', options: ['bronchovesicular', 'wheezing', 'amphoric', 'hamman'], explanation: 'Santral büyük hava yollarına komşu 2. interkostal aralıkta 1:1 oranlı bronkoveziküler ses fizyolojiktir.' },
+            { soundId: 'bronchovesicular', vitals: 'TA: 128/82 mmHg | Nabız: 84/dk | SpO₂: %97 | SS: 17/dk', story: '38 yaşında erkek hasta göğüs hastalıkları polikliniğinde fizik muayene pratiği için T3 vertebra düzeyinde paravertebral alandan dinleniyor.', options: ['bronchovesicular', 'tracheal', 'coarse_crackles', 'silent_chest'], explanation: 'Üst interskapuler alanda ana bronşların yakınlığı nedeniyle orta perdeli bronkoveziküler solunum sesi duyulur.' },
+            { soundId: 'bronchovesicular', vitals: 'TA: 134/86 mmHg | Nabız: 92/dk | SpO₂: %95 | SS: 20/dk', story: '52 yaşında erkek hasta 1 günlük hafif ateş ve kırgınlık ile başvuruyor. Sağ orta zonda normalde veziküler duyulması gereken yerde I:E oranının 1:1 olduğu fark ediliyor.', options: ['bronchovesicular', 'stridor', 'pleural_rub', 'hamman'], explanation: 'Periferik akciğer alanında bronkoveziküler ses duyulması erken dönem parankim infiltrasyonu/konsolidasyonu lehinedir.' },
+            { soundId: 'bronchovesicular', vitals: 'TA: 118/76 mmHg | Nabız: 75/dk | SpO₂: %99 | SS: 15/dk', story: '24 yaşında kadın hastanın sol 1. ve 2. interkostal aralıklarında parasternal bölgede oskültasyon yapılıyor.', options: ['bronchovesicular', 'bronchial', 'rhonchi', 'squawk'], explanation: 'Parasternal 1.-2. interkostal aralık bronkoveziküler sesin normal anatomik odağıdır.' },
+            { soundId: 'bronchovesicular', vitals: 'TA: 126/80 mmHg | Nabız: 79/dk | SpO₂: %98 | SS: 16/dk', story: '44 yaşında erkek hasta rutin muayenede sol skapula medialinde T4 düzeyinde dinleniyor.', options: ['bronchovesicular', 'wheezing', 'fine_crackles', 'amphoric'], explanation: 'İnterskapuler alanda ekspiryumun uzamadan inspiryuma eşit duyulduğu normal bronkoveziküler ses izlenir.' },
+
+            { soundId: 'bronchial', vitals: 'TA: 110/70 mmHg | Nabız: 108/dk | SpO₂: %91 | SS: 24/dk', story: '58 yaşında erkek hasta 3 gündür süren 39.2°C ateş, titreme ve paslı balgam çıkarma şikayetiyle başvuruyor. Sağ orta-alt zonda perküsyonda matite ve taktil fremitusta artış saptanıyor.', options: ['bronchial', 'vesicular', 'wheezing', 'silent_chest'], explanation: 'Lober pnömoni konsolidasyonunda sıvı dolu alveoller ses iletimini artırır ve periferde sert, ekspiryumu uzun bronşiyal ses duyulur.' },
+            { soundId: 'bronchial', vitals: 'TA: 114/72 mmHg | Nabız: 104/dk | SpO₂: %92 | SS: 23/dk', story: '64 yaşında diyabetik kadın hasta pnömokok pnömonisi tanısıyla takip ediliyor. Sol posterior orta zonda fazlar arası sessiz duraklamalı, boru içi üfleme tarzında ses alınıyor.', options: ['bronchial', 'vesicular', 'rhonchi', 'pleural_rub'], explanation: 'Konsolide akciğer dokusu üzerinde duyulan yüksek perdeli, ekspiratuvar baskın ses klasik bronşiyal (tubuler) solunum sesidir.' },
+            { soundId: 'bronchial', vitals: 'TA: 122/76 mmHg | Nabız: 98/dk | SpO₂: %93 | SS: 22/dk', story: '49 yaşında erkek hastada orta düzeyde sağ plevral efüzyon mevcut. Efüzyonun matite üst sınırının hemen üzerindeki komprese akciğer parankimi dinleniyor.', options: ['bronchial', 'silent_chest', 'stridor', 'whooping'], explanation: 'Plevral efüzyonun hemen üzerindeki kompresyon atelektazisi alanında ses iletimi artar ve bronşiyal solunum sesi duyulur.' },
+            { soundId: 'bronchial', vitals: 'TA: 106/68 mmHg | Nabız: 112/dk | SpO₂: %90 | SS: 25/dk', story: '71 yaşında erkek hasta toplum kökenli lober pnömoni nedeniyle servise yatırılıyor. Sağ üst lob anteriorunda ekspiryumun inspiryumdan uzun ve yüksek frekanslı olduğu ses duyuluyor.', options: ['bronchial', 'vesicular', 'fine_crackles', 'squawk'], explanation: 'Sağ üst lob konsolidasyonunda parankim hava kaybettiği için santral hava yolu sesleri periferde bronşiyal ses olarak işitilir.' },
+            { soundId: 'bronchial', vitals: 'TA: 118/74 mmHg | Nabız: 96/dk | SpO₂: %94 | SS: 20/dk', story: '33 yaşında erkek hastanın manubrium sterni üzerinde doğrudan yapılan kontrol oskültasyonunda sert, yüksek perdeli ve ekspiratuvar baskın ses değerlendiriliyor.', options: ['bronchial', 'vesicular', 'coarse_crackles', 'pleural_rub'], explanation: 'Manubrium sterni üzeri, sağlıklı bireylerde bronşiyal solunum sesinin normal olarak duyulduğu tek anatomik bölgedir.' },
+            { soundId: 'bronchial', vitals: 'TA: 108/66 mmHg | Nabız: 110/dk | SpO₂: %91 | SS: 24/dk', story: '62 yaşında KOAH’lı hastada sağ alt lobda gelişen konsolidasyon alanında stetoskopla fazlar arası belirgin boşluk içeren yüksek frekanslı ses alınıyor.', options: ['bronchial', 'wheezing', 'vesicular', 'hamman'], explanation: 'İnspiryum ve ekspiryum arasındaki sessiz boşluk ve uzun sert ekspiryum bronşiyal solunum sesinin tanısal özelliğidir.' },
+
+            { soundId: 'tracheal', vitals: 'TA: 120/80 mmHg | Nabız: 78/dk | SpO₂: %99 | SS: 15/dk', story: '25 yaşında sağlıklı gönüllüde stetoskop diyaframı boyun ön yüzünde suprasternal çentik üzerine yerleştirilerek üst hava yolu referans sesi dinleniyor.', options: ['tracheal', 'vesicular', 'fine_crackles', 'pleural_rub'], explanation: 'Suprasternal çentik üzerinde trakeadaki türbülan akıma bağlı çok yüksek perdeli, kaba trakeal solunum sesi duyulur.' },
+            { soundId: 'tracheal', vitals: 'TA: 116/74 mmHg | Nabız: 80/dk | SpO₂: %98 | SS: 16/dk', story: '30 yaşında tıp öğrencisi stetoskop akustik kontrolü amacıyla tiroid kıkırdak altı trakeal hat üzerinde oskültasyon yapıyor.', options: ['tracheal', 'bronchovesicular', 'squawk', 'hamman'], explanation: 'Ekstratorasik trakea üzerinde her iki fazda da eşit şiddette ve çok yüksek frekanslı trakeal ses normaldir.' },
+            { soundId: 'tracheal', vitals: 'TA: 124/78 mmHg | Nabız: 76/dk | SpO₂: %98 | SS: 14/dk', story: '42 yaşında hasta tiroid ultrasonografisi öncesi fizik muayenede suprasternal bölgeden dinleniyor; ses çok kaba ve boru içi hava akımı karakterinde.', options: ['tracheal', 'vesicular', 'coarse_crackles', 'silent_chest'], explanation: 'Suprasternal çentikte duyulan kaba, duraklamalı ve yüksek şiddetli ses normal trakeal solunum sesidir.' },
+            { soundId: 'tracheal', vitals: 'TA: 118/76 mmHg | Nabız: 82/dk | SpO₂: %98 | SS: 16/dk', story: '29 yaşında kadın hastada entübasyon tüpü yerleşimi öncesi boyun ön yüzü bazal ses karakteri kaydediliyor.', options: ['tracheal', 'wheezing', 'fine_crackles', 'egophony'], explanation: 'Boyun orta hattında trakea üzerinde duyulan yüksek frekanslı ses trakeal solunum sesidir.' },
+            { soundId: 'tracheal', vitals: 'TA: 122/80 mmHg | Nabız: 75/dk | SpO₂: %99 | SS: 15/dk', story: '36 yaşında erkek hastada santral hava yolu referans dinlemesi için juguler çentik üzerine stetoskop konuluyor.', options: ['tracheal', 'bronchovesicular', 'rhonchi', 'pleural_rub'], explanation: 'Juguler (suprasternal) çentik trakeal sesin en net işitildiği noktadır.' },
+            { soundId: 'tracheal', vitals: 'TA: 114/72 mmHg | Nabız: 79/dk | SpO₂: %98 | SS: 15/dk', story: '21 yaşında sağlıklı bireyde inspiryum ve ekspiryum arasında keskin duraklama gösteren çok şiddetli, yüksek perdeli boyun oskültasyon bulgusu dinleniyor.', options: ['tracheal', 'vesicular', 'fine_crackles', 'post_tussive_crackles'], explanation: 'Ekstratorasik hava yolunda I:E = 1:1 oranlı çok yüksek perdeli bu ses trakeal solunum sesidir.' },
+
+            { soundId: 'wheezing', vitals: 'TA: 132/84 mmHg | Nabız: 114/dk | SpO₂: %91 | SS: 26/dk', story: '24 yaşında bilinen astımı olan hasta polen maruziyeti sonrası nefes darlığı ve göğüste sıkışma hissiyle acile başvuruyor. Bilateral ekspiryumda yaygın müzikal ıslık sesleri duyuluyor.', options: ['wheezing', 'stridor', 'fine_crackles', 'pleural_rub'], explanation: 'Bronkospazm ve mukozal ödeme bağlı daralmış küçük hava yollarında ekspiratuvar polifonik wheezing (sibilan ronküs) gelişir.' },
+            { soundId: 'wheezing', vitals: 'TA: 140/88 mmHg | Nabız: 110/dk | SpO₂: %89 | SS: 28/dk', story: '66 yaşında 45 paket-yıl sigara öykülü KOAH hastası akut alevlenme ile başvuruyor. Ekspiryum fazı belirgin uzamış ve yaygın yüksek frekanslı müzikal sesler mevcut.', options: ['wheezing', 'bronchial', 'hamman', 'tracheal'], explanation: 'KOAH akut alevlenmesinde ekspiratuvar hava yolu kollapsı ve bronkospazm sonucu yaygın wheezing duyulur.' },
+            { soundId: 'wheezing', vitals: 'TA: 95/60 mmHg | Nabız: 128/dk | SpO₂: %90 | SS: 30/dk', story: '11 aylık bebek 2 gündür süren burun akıntısı sonrası başlayan hışıltı, takipne ve interkostal çekilmelerle getiriliyor. RSV antijeni pozitif.', options: ['wheezing', 'pleural_rub', 'amphoric', 'bronchophony'], explanation: 'Akut bronşiolitte küçük bronşiyollerin ödemi nedeniyle ekspiratuvar wheezing klasik muayene bulgusudur.' },
+            { soundId: 'wheezing', vitals: 'TA: 88/54 mmHg | Nabız: 132/dk | SpO₂: %88 | SS: 28/dk', story: '32 yaşında kadın hasta antibiyotik enjeksiyonu sonrası gelişen yaygın ürtiker, dudakta şişlik ve ani dispne ile değerlendiriliyor. Akciğerlerde yaygın tiz müzikal sesler var.', options: ['wheezing', 'fine_crackles', 'vesicular', 'egophony'], explanation: 'Anafilaksiye bağlı akut bronkospazm yaygın ekspiratuvar wheezing ile kendini gösterir.' },
+            { soundId: 'wheezing', vitals: 'TA: 128/80 mmHg | Nabız: 96/dk | SpO₂: %94 | SS: 22/dk', story: '59 yaşında ağır sigara içicisi hastada yalnızca sol orta zonda sabit, öksürükle değişmeyen tek tonlu (monofonik) tiz bir müzikal ek ses fark ediliyor.', options: ['wheezing', 'coarse_crackles', 'pleural_rub', 'hamman'], explanation: 'Sabit lokalize monofonik wheezing endobronşiyal kitle veya yabancı cisim kaynaklı kısmi hava yolu obstrüksiyonunu düşündürür.' },
+            { soundId: 'wheezing', vitals: 'TA: 126/78 mmHg | Nabız: 102/dk | SpO₂: %93 | SS: 24/dk', story: '19 yaşında genç atlet soğuk havada koşu sonrası öksürük ve nefes darlığı tarifliyor. Oskültasyonda ekspiryum sonuna kadar uzanan tiz ıslık sesi saptanıyor.', options: ['wheezing', 'tracheal', 'coarse_crackles', 'silent_chest'], explanation: 'Egzersizle indüklenen bronkokonstriksiyon ataklarında ekspiratuvar wheezing tipiktir.' },
+
+            { soundId: 'rhonchi', vitals: 'TA: 136/84 mmHg | Nabız: 94/dk | SpO₂: %92 | SS: 21/dk', story: '63 yaşında kronik bronşitli erkek hasta sabahları artan yoğun balgam çıkarma şikayetiyle başvuruyor. Santral hava yollarında pes perdeli, horultu benzeri kaba titreşimler duyuluyor.', options: ['rhonchi', 'fine_crackles', 'stridor', 'vesicular'], explanation: 'Büyük bronşlardaki koyu sekresyon plaklarının titreşimi alçak frekanslı, horultu tarzında ronküs (sonor ronküs) oluşturur.' },
+            { soundId: 'rhonchi', vitals: 'TA: 124/78 mmHg | Nabız: 90/dk | SpO₂: %95 | SS: 19/dk', story: '45 yaşında hasta akut bronşit nedeniyle muayene ediliyor. İnterskapuler bölgede duyulan pes perdeli kaba sesin hasta kuvvetlice öksürdükten sonra kaybolduğu gözleniyor.', options: ['rhonchi', 'fine_crackles', 'pleural_rub', 'amphoric'], explanation: 'Öksürükle yer değiştiren veya kaybolan alçak frekanslı müzikal ses ronküs için tipiktir.' },
+            { soundId: 'rhonchi', vitals: 'TA: 118/74 mmHg | Nabız: 98/dk | SpO₂: %91 | SS: 22/dk', story: '23 yaşında kistik fibrozis tanılı hasta mukus tıkacı ve prodüktif öksürük ile polikliniğe geliyor. Her iki akciğer orta-üst zonlarında kaba, gürleyen sesler mevcut.', options: ['rhonchi', 'stridor', 'silent_chest', 'hamman'], explanation: 'Kistik fibroziste visköz sekresyonların santral bronşlarda titreşmesi yaygın ronküslere yol açar.' },
+            { soundId: 'rhonchi', vitals: 'TA: 130/80 mmHg | Nabız: 88/dk | SpO₂: %94 | SS: 20/dk', story: '55 yaşında geçirilmiş tüberküloza sekonder bronşiektazisi bulunan hastada ekspiryumda belirgin pes perdeli horultu benzeri ses duyuluyor.', options: ['rhonchi', 'vesicular', 'fine_crackles', 'egophony'], explanation: 'Dilate bronşlarda biriken yapışkan sekresyonlar sonor ronküs oluşturur.' },
+            { soundId: 'rhonchi', vitals: 'TA: 128/82 mmHg | Nabız: 92/dk | SpO₂: %93 | SS: 21/dk', story: '69 yaşında inmeye bağlı öksürük refleksi zayıflamış hastada santral bronşlarda sekresyon birikimine bağlı kaba, alçak frekanslı titreşimli ses alınıyor.', options: ['rhonchi', 'stridor', 'wheezing', 'pleural_rub'], explanation: 'Sekresyon klirensi bozulmuş hastalarda büyük hava yollarında ronküs gelişir.' },
+            { soundId: 'rhonchi', vitals: 'TA: 122/76 mmHg | Nabız: 86/dk | SpO₂: %95 | SS: 18/dk', story: '39 yaşında erkek hasta viral üst solunum yolu enfeksiyonu sonrası gelişen trakeobronşit ile başvuruyor. Derin solunumda göğüs ön duvarında titreşim hissi veren pes ses duyuluyor.', options: ['rhonchi', 'fine_crackles', 'squawk', 'bronchial'], explanation: 'Büyük hava yollarındaki balgam sekresyonları düşük frekanslı (<200 Hz) ronküs üretir.' },
+
+            { soundId: 'stridor', vitals: 'TA: 104/66 mmHg | Nabız: 138/dk | SpO₂: %88 | SS: 34/dk', story: '2 yaşında erkek çocuk gece yarısı başlayan havlar tarzda öksürük, ses kısıklığı ve nefes alırken uzaklardan bile duyulan tiz, keskin ses ile acile getiriliyor.', options: ['stridor', 'wheezing', 'rhonchi', 'fine_crackles'], explanation: 'Viral krup (laringotrakeobronşit) subglottik ödeme yol açarak acil inspiratuvar stridor tablosu oluşturur.' },
+            { soundId: 'stridor', vitals: 'TA: 112/70 mmHg | Nabız: 134/dk | SpO₂: %86 | SS: 32/dk', story: '18 aylık bebek kuruyemiş yerken aniden morarma ve boğulma atağı geçiriyor. Suprasternal çekilme ve inspiryumda çok yüksek perdeli tek tonlu keskin ses mevcut.', options: ['stridor', 'coarse_crackles', 'vesicular', 'pleural_rub'], explanation: 'Laringeal veya üst trakeal yabancı cisim aspirasyonu hayatı tehdit eden inspiratuvar stridora neden olur.' },
+            { soundId: 'stridor', vitals: 'TA: 138/86 mmHg | Nabız: 124/dk | SpO₂: %89 | SS: 28/dk', story: '54 yaşında kadın hasta total tiroidektomi ameliyatından 2 saat sonra boyunda şişlik ve nefes alırken keskin, tiz bir inspiratuvar ses geliştiriyor.', options: ['stridor', 'wheezing', 'hamman', 'bronchial'], explanation: 'Postoperatif laringeal ödem veya bilateral rekürren laringeal sinir hasarı glottik daralma ile inspiratuvar stridor yapar.' },
+            { soundId: 'stridor', vitals: 'TA: 108/68 mmHg | Nabız: 140/dk | SpO₂: %87 | SS: 30/dk', story: '5 yaşında aşısız çocuk yüksek ateş, yutma güçlüğü, salya akması ve tripod pozisyonunda oturma ile başvuruyor. Boyun üzerinde yüksek frekanslı inspiratuvar ses duyuluyor.', options: ['stridor', 'rhonchi', 'fine_crackles', 'squawk'], explanation: 'Akut epiglottit supraglottik obstrüksiyon yaparak inspiratuvar stridor ile seyreden kritik bir acildir.' },
+            { soundId: 'stridor', vitals: 'TA: 126/80 mmHg | Nabız: 116/dk | SpO₂: %90 | SS: 26/dk', story: '61 yaşında uzun süre mekanik ventilatörde kalmış hasta ekstübasyondan 30 dakika sonra boyun üzerinde tiz, monofonik inspiratuvar ses geliştiriyor.', options: ['stridor', 'vesicular', 'coarse_crackles', 'egophony'], explanation: 'Post-ekstübasyon subglottik ödem/stenoz klasik olarak inspiratuvar stridor ile ortaya çıkar.' },
+            { soundId: 'stridor', vitals: 'TA: 130/82 mmHg | Nabız: 110/dk | SpO₂: %91 | SS: 25/dk', story: '67 yaşında anaplastik tiroid kanserli hastada trakeaya dıştan bası nedeniyle hem inspiryumda belirgin hem de ekspiryuma uzanan keskin, tiz üst hava yolu sesi duyuluyor.', options: ['stridor', 'wheezing', 'pleural_rub', 'amphoric'], explanation: 'Ciddi ekstratorasik trakeal darlıklarda bifazik/inspiratuvar yüksek perdeli stridor işitilir.' },
+
+            { soundId: 'squawk', vitals: 'TA: 124/78 mmHg | Nabız: 92/dk | SpO₂: %93 | SS: 22/dk', story: '47 yaşında çiftçi küflü saman balyalarıyla çalıştıktan saatler sonra ateş, öksürük ve nefes darlığı geliştiriyor. Bazallerde ince rallere eşlik eden kısa, tiz cıyaklama sesleri duyuluyor.', options: ['squawk', 'rhonchi', 'stridor', 'vesicular'], explanation: 'Hipersensitivite pnömonisinde (çiftçi akciğeri) geç inspiratuvar rallere eşlik eden kısa cıyaklama sesine squawk denir.' },
+            { soundId: 'squawk', vitals: 'TA: 120/76 mmHg | Nabız: 88/dk | SpO₂: %94 | SS: 20/dk', story: '39 yaşında kuş besleyicisi kuru öksürük ve efor dispnesi ile başvuruyor. Oskültasyonda inspiryum sonuna doğru kısa süreli (<200 ms) kuş cıvıltısı benzeri müzikal ses alınıyor.', options: ['squawk', 'coarse_crackles', 'bronchial', 'silent_chest'], explanation: 'Kuş besleyicisi akciğeri (hipersensitivite pnömonisi) olgularında geç inspiratuvar squawk karakteristik bulgudur.' },
+            { soundId: 'squawk', vitals: 'TA: 128/80 mmHg | Nabız: 90/dk | SpO₂: %92 | SS: 21/dk', story: '56 yaşında romatoid artrit ve interstisyel akciğer tutulumu olan hastada bazallerde ince rallere karışan kısa, keskin inspiryum sonu cıyaklama sesi saptanıyor.', options: ['squawk', 'tracheal', 'pleural_rub', 'hamman'], explanation: 'İnterstisyel akciğer hastalıklarında distal hava yollarının ani açılmasıyla kısa inspiratuvar squawk oluşabilir.' },
+            { soundId: 'squawk', vitals: 'TA: 118/74 mmHg | Nabız: 96/dk | SpO₂: %93 | SS: 22/dk', story: '34 yaşında allojenik kemik iliği nakli sonrası bronşiolitis obliterans gelişen hastada geç inspiryumda kısa süreli tiz cıyaklama sesleri duyuluyor.', options: ['squawk', 'vesicular', 'rhonchi', 'bronchophony'], explanation: 'Bronşiolitis obliteransta küçük hava yolu obstrüksiyonuna bağlı geç inspiratuvar squawk duyulabilir.' },
+            { soundId: 'squawk', vitals: 'TA: 122/78 mmHg | Nabız: 94/dk | SpO₂: %94 | SS: 20/dk', story: '28 yaşında Mycoplasma pneumoniae pnömonisi tanılı genç hastada bazallerde ince rallerle birlikte kısa süreli yüksek frekanslı cıyaklama sesi duyuluyor.', options: ['squawk', 'stridor', 'silent_chest', 'amphoric'], explanation: 'Atipik pnömonilerde bronşiyoler inflamasyon geç inspiratuvar squawk sesine yol açabilir.' },
+
+            { soundId: 'fine_crackles', vitals: 'TA: 158/96 mmHg | Nabız: 112/dk | SpO₂: %88 | SS: 28/dk', story: '72 yaşında iskemik kalp hastalığı olan erkek hasta gece nefes darlığıyla uyanma (PND) ve ortopne şikayetiyle acile başvuruyor. Bilateral bazallerde öksürükle değişmeyen ince çıtırtılar duyuluyor.', options: ['fine_crackles', 'rhonchi', 'wheezing', 'vesicular'], explanation: 'Sol kalp yetmezliğine bağlı interstisyel/alveoler ödemde bazallerde geç inspiratuvar ince raller duyulur.' },
+            { soundId: 'fine_crackles', vitals: 'TA: 128/80 mmHg | Nabız: 86/dk | SpO₂: %91 | SS: 22/dk', story: '68 yaşında erkek hasta 1 yıldır ilerleyen kuru öksürük ve efor dispnesi ile başvuruyor. Çomak parmak mevcut ve her iki bazalde cırt-cırt (Velcro) bandı açılmasına benzer ses duyuluyor.', options: ['fine_crackles', 'coarse_crackles', 'stridor', 'pleural_rub'], explanation: 'İdiyopatik pulmoner fibroziste (İPF) bazallerde duyulan geç inspiratuvar ince raller klasik Velcro ralleridir.' },
+            { soundId: 'fine_crackles', vitals: 'TA: 134/84 mmHg | Nabız: 84/dk | SpO₂: %92 | SS: 21/dk', story: '74 yaşında tersane işçisi (asbest maruziyeti öykülü) ilerleyici dispne ile değerlendiriliyor. Alt zonlarda yüksek frekanslı, kısa süreli geç inspiratuvar çıtırtılar saptanıyor.', options: ['fine_crackles', 'rhonchi', 'bronchial', 'hamman'], explanation: 'Asbestozis gibi fibrotik interstisyel akciğer hastalıklarında bazal Velcro ince raller karakteristik bulgudur.' },
+            { soundId: 'fine_crackles', vitals: 'TA: 166/100 mmHg | Nabız: 118/dk | SpO₂: %87 | SS: 30/dk', story: '65 yaşında hipertansif kadın hasta akut pulmoner ödem tablosuyla acile getiriliyor. Skapula alt uçlarına kadar yükselen ince, yüksek perdeli inspiryum sonu raller alınıyor.', options: ['fine_crackles', 'vesicular', 'stridor', 'silent_chest'], explanation: 'Kardiyojenik akciğer ödeminde hidrostatik basınç artışıyla küçük hava yolları açılırken ince raller duyulur.' },
+            { soundId: 'fine_crackles', vitals: 'TA: 122/76 mmHg | Nabız: 88/dk | SpO₂: %93 | SS: 20/dk', story: '51 yaşında sistemik skleroz (skleroderma) tanılı kadın hastada interstisyel akciğer tutulumu taramasında her iki posterior bazalde ince çıtırtı sesleri fark ediliyor.', options: ['fine_crackles', 'wheezing', 'coarse_crackles', 'egophony'], explanation: 'Bağ dokusu hastalıklarına sekonder NSIP/UIP paterninde bazal ince raller erken fizik muayene bulgusudur.' },
+            { soundId: 'fine_crackles', vitals: 'TA: 130/82 mmHg | Nabız: 90/dk | SpO₂: %92 | SS: 22/dk', story: '63 yaşında amiodaron kullanan hastada gelişen ilaç ilişkili interstisyel pnömonide her iki bazalde öksürükle kaybolmayan tiz çıtırtılar duyuluyor.', options: ['fine_crackles', 'rhonchi', 'tracheal', 'whooping'], explanation: 'İlaç ilişkili interstisyel fibroziste alçak kompliyanslı alveollerin açılması ince rallere neden olur.' },
+
+            { soundId: 'coarse_crackles', vitals: 'TA: 118/74 mmHg | Nabız: 102/dk | SpO₂: %90 | SS: 24/dk', story: '57 yaşında çocukluk çağı kızamık sonrası gelişen yaygın bronşiektazi hastası bol miktarda pürülan balgam çıkarıyor. Bazallerde erken inspiryum ve ekspiryumda kaba fokurtu sesleri duyuluyor.', options: ['coarse_crackles', 'fine_crackles', 'vesicular', 'stridor'], explanation: 'Bronşiektazide genişlemiş bronşlardaki bol sıvı sekresyonu içinden hava geçerken kaba raller oluşur.' },
+            { soundId: 'coarse_crackles', vitals: 'TA: 102/64 mmHg | Nabız: 116/dk | SpO₂: %86 | SS: 28/dk', story: '76 yaşında yatağa bağımlı demans hastası beslenme sonrası gelişen ateş ve dispne ile getiriliyor. Sağ alt lobda kaba baloncuk patlaması tarzında raller duyuluyor.', options: ['coarse_crackles', 'vesicular', 'pleural_rub', 'hamman'], explanation: 'Aspirasyon pnömonisinde büyük-orta hava yollarındaki yoğun sekresyonlar kaba rallere yol açar.' },
+            { soundId: 'coarse_crackles', vitals: 'TA: 148/92 mmHg | Nabız: 122/dk | SpO₂: %84 | SS: 32/dk', story: '70 yaşında ileri evre akut dekompanse kalp yetmezliği hastasında alveoler ödemin büyük bronşlara taşmasıyla birlikte yaygın, kaba fokurtulu raller ve pembe köpüklü balgam izleniyor.', options: ['coarse_crackles', 'vesicular', 'stridor', 'squawk'], explanation: 'İleri evre alveoler akciğer ödeminde büyük hava yollarındaki köpüklü sıvı kaba raller oluşturur.' },
+            { soundId: 'coarse_crackles', vitals: 'TA: 114/70 mmHg | Nabız: 106/dk | SpO₂: %91 | SS: 23/dk', story: '46 yaşında pürülan pnömoni tedavisi alan hastada öksürük ve göğüs fizyoterapisi sonrasında şiddeti azalan alçak frekanslı kaba raller duyuluyor.', options: ['coarse_crackles', 'fine_crackles', 'bronchial', 'silent_chest'], explanation: 'Öksürük ve drenajla karakter değiştiren alçak frekanslı kesintili sesler kaba rallerdir.' },
+            { soundId: 'coarse_crackles', vitals: 'TA: 120/76 mmHg | Nabız: 98/dk | SpO₂: %90 | SS: 24/dk', story: '35 yaşında Kartagener sendromlu (situs inversus + bronşiektazi) hastada bazallerde erken inspiratuvar kaba fokurtular saptanıyor.', options: ['coarse_crackles', 'wheezing', 'tracheal', 'egophony'], explanation: 'Kronik bronşiektazik hava yollarında biriken mukopürülan sekresyonlar kaba raller üretir.' },
+            { soundId: 'coarse_crackles', vitals: 'TA: 110/68 mmHg | Nabız: 108/dk | SpO₂: %89 | SS: 25/dk', story: '61 yaşında yoğun bakımda entübasyon sonrası trakeal aspirasyon ihtiyacı olan hastada büyük hava yollarında baloncuk patlaması tarzında kaba sesler işitiliyor.', options: ['coarse_crackles', 'fine_crackles', 'pleural_rub', 'amphoric'], explanation: 'Büyük bronşlardaki sıvı birikimi erken inspiratuvar ve ekspiratuvar kaba rallere neden olur.' },
+
+            { soundId: 'amphoric', vitals: 'TA: 106/66 mmHg | Nabız: 112/dk | SpO₂: %91 | SS: 23/dk', story: '54 yaşında gece terlemesi, kilo kaybı ve hemoptizi öyküsü olan hastanın sağ apeksinde 6 cm çapında tüberküloz kaverni saptanıyor. Kavern üzerinde boş bir şişeye üflenmiş gibi metalik rezonanslı ses duyuluyor.', options: ['amphoric', 'vesicular', 'fine_crackles', 'rhonchi'], explanation: 'Bronşla ilişkili geniş bir kavern boşluğunda hava rezonansa girerek metalik yankılı amforik solunum sesi oluşturur.' },
+            { soundId: 'amphoric', vitals: 'TA: 100/62 mmHg | Nabız: 118/dk | SpO₂: %89 | SS: 26/dk', story: '48 yaşında alkol kullanım bozukluğu olan hastada sağ üst lobda büyük bir akciğer apsesi bronşa drene olduktan sonra kavite üzerinde yankılı, metalik kaviter ses duyuluyor.', options: ['amphoric', 'wheezing', 'stridor', 'silent_chest'], explanation: 'Drene olmuş büyük bir akciğer apsesi boşluğu rezonatör görevi görerek amforik ses oluşturur.' },
+            { soundId: 'amphoric', vitals: 'TA: 108/68 mmHg | Nabız: 114/dk | SpO₂: %90 | SS: 25/dk', story: '62 yaşında akciğer rezeksiyonu sonrası açık bronkoplevral fistül ve loküle pnömotoraks gelişen hastada plevral boşluk üzerinde metalik yankılı kaviter ses alınıyor.', options: ['amphoric', 'fine_crackles', 'pleural_rub', 'vesicular'], explanation: 'Bronkoplevral fistül ile hava yoluna açık plevral boşluklarda amforik solunum sesi duyulabilir.' },
+            { soundId: 'amphoric', vitals: 'TA: 112/70 mmHg | Nabız: 104/dk | SpO₂: %92 | SS: 22/dk', story: '67 yaşında ağır sigara içicisi hastada sağ üst lobda santral nekroz geliştirmiş 5.5 cm’lik kaviter yassı hücreli karsinom üzerinde boş testiye üfleme benzeri ses duyuluyor.', options: ['amphoric', 'coarse_crackles', 'hamman', 'tracheal'], explanation: 'Bronşla bağlantılı kalın duvarlı büyük nekrotik tümör kavitelerinde amforik rezonans ortaya çıkar.' },
+            { soundId: 'amphoric', vitals: 'TA: 104/64 mmHg | Nabız: 110/dk | SpO₂: %91 | SS: 24/dk', story: '43 yaşında tedaviye uyumsuz çok ilaca dirençli tüberküloz hastasının sol supraklaviküler bölgesinde yüksek perdeli, boş ve metalik yankılı solunum sesi işitiliyor.', options: ['amphoric', 'vesicular', 'wheezing', 'bronchophony'], explanation: 'Apikal büyük tüberküloz kavernlerinin klasik oskültasyon bulgusu amforik solunum sesidir.' },
+
+            { soundId: 'whooping', vitals: 'TA: 96/60 mmHg | Nabız: 136/dk | SpO₂: %89 | SS: 30/dk', story: '6 aylık aşısız bebek tek nefeste 10-15 kez arka arkaya boğulur tarzda öksürdükten hemen sonra yüzü kızararak derin ve çok tiz, keskin bir iç çekme sesi çıkarıyor.', options: ['whooping', 'fine_crackles', 'pleural_rub', 'vesicular'], explanation: 'Bordetella pertussis (boğmaca) paroksismal öksürük nöbeti sonunda daralmış glottisten hızla hava çekilirken klasik inspiratuvar whoop sesi duyulur.' },
+            { soundId: 'whooping', vitals: 'TA: 102/64 mmHg | Nabız: 128/dk | SpO₂: %91 | SS: 28/dk', story: '4 yaşında aşısız çocuk 3 haftadır süren paroksismal öksürük nöbetleri ve öksürük sonrası kusma ile başvuruyor. Nöbet bitiminde keskin inspiratuvar "whoop" sesi gözleniyor.', options: ['whooping', 'coarse_crackles', 'bronchial', 'hamman'], explanation: 'Paroksismal öksürük sonrası kusma ve tiz inspiratuvar whoop boğmaca için tanı koydurucu klinik triattır.' },
+            { soundId: 'whooping', vitals: 'TA: 118/74 mmHg | Nabız: 110/dk | SpO₂: %94 | SS: 22/dk', story: '27 yaşında sağlık çalışanı uzun süren boğucu öksürük krizleri sonrası nefes alırken istemsiz, tiz bir iç çekme sesi çıkardığını ifade ediyor; PCR’da Bordetella pertussis pozitif.', options: ['whooping', 'fine_crackles', 'silent_chest', 'amphoric'], explanation: 'Bağışıklığı azalmış erişkinlerde boğmaca enfeksiyonu paroksismal öksürük ve inspiratuvar whooping ile seyreder.' },
+            { soundId: 'whooping', vitals: 'TA: 98/62 mmHg | Nabız: 132/dk | SpO₂: %90 | SS: 29/dk', story: '14 aylık çocuk geceleri artan ardışık staccato öksürük atakları sonrası glottik spazma bağlı yüksek perdeli inspiratuvar çekme sesiyle acile getiriliyor.', options: ['whooping', 'vesicular', 'pleural_rub', 'egophony'], explanation: 'Staccato öksürük dizisini izleyen ani yüksek frekanslı inspiratuvar iç çekme whooping bulgusudur.' },
+            { soundId: 'whooping', vitals: 'TA: 104/66 mmHg | Nabız: 124/dk | SpO₂: %92 | SS: 26/dk', story: '3 yaşında çocuk Bordetella parapertussis enfeksiyonu sırasında ardışık ekspiratuvar öksürükler bitiminde keskin bir inspiratuvar ses çıkarıyor.', options: ['whooping', 'rhonchi', 'fine_crackles', 'bronchophony'], explanation: 'Parapertussis de boğmaca benzeri paroksismal öksürük ve inspiratuvar whoop sesi oluşturabilir.' },
+
+            { soundId: 'post_tussive_crackles', vitals: 'TA: 116/72 mmHg | Nabız: 92/dk | SpO₂: %96 | SS: 18/dk', story: '34 yaşında subfebril ateşi olan hastanın sağ apeksi sakin solunumda tamamen normal duyuluyor. Ancak ekspiryum sonunda öksürtülüp hemen derin nefes aldırıldığında apikal ince çıtırtılar ortaya çıkıyor.', options: ['post_tussive_crackles', 'wheezing', 'stridor', 'silent_chest'], explanation: 'Sakin solunumda duyulmayıp öksürük sonrası ilk derin inspiryumda apikal bölgelerde ortaya çıkan raller (post-tussif raller) erken tüberküloz için klasiktir.' },
+            { soundId: 'post_tussive_crackles', vitals: 'TA: 142/88 mmHg | Nabız: 96/dk | SpO₂: %94 | SS: 20/dk', story: '63 yaşında hipertansif hastanın bazalleri normal solunumda temiz duyulurken, öksürük manevrası hemen sonrasındaki ilk derin inspiryumda ince çıtırtılar beliriyor.', options: ['post_tussive_crackles', 'tracheal', 'pleural_rub', 'hamman'], explanation: 'Erken evre sol kalp yetmezliğinde kollabe bazal alveoller öksürük manevrası sonrası açılırken post-tussif raller verir.' },
+            { soundId: 'post_tussive_crackles', vitals: 'TA: 112/70 mmHg | Nabız: 88/dk | SpO₂: %97 | SS: 17/dk', story: '29 yaşında tüberküloz temaslısı hastada akciğer grafisinde sağ apikal minimal infiltrasyon kuşkusu var. Öksürük manevrası ile tetiklenen apikal raller saptanıyor.', options: ['post_tussive_crackles', 'wheezing', 'bronchial', 'amphoric'], explanation: 'Apikal reaktivasyon tüberkülozunun erken fizik muayene bulgusu post-tussif rallerdir.' },
+            { soundId: 'post_tussive_crackles', vitals: 'TA: 120/76 mmHg | Nabız: 84/dk | SpO₂: %96 | SS: 18/dk', story: '41 yaşında subklinik üst lob bronşiektazisi bulunan hastada sakin nefes alırken duyulmayan, ancak öksürük sonrası derin nefesle ortaya çıkan lokalize çıtırtılar işitiliyor.', options: ['post_tussive_crackles', 'stridor', 'vesicular', 'egophony'], explanation: 'Küçük distal hava yollarındaki minimal eksuda öksürük sonrası alınan derin inspiryumda post-tussif rallere yol açar.' },
+            { soundId: 'post_tussive_crackles', vitals: 'TA: 118/74 mmHg | Nabız: 90/dk | SpO₂: %96 | SS: 18/dk', story: '37 yaşında göğüs hastalıkları stajında apikal muayene tekniği uygulanırken hastaya ekspiryum sonu öksürük yaptırılıyor ve hemen ardından ince raller duyuluyor.', options: ['post_tussive_crackles', 'rhonchi', 'pleural_rub', 'whooping'], explanation: 'Ekspiryum sonu öksürük manevrası apikal küçük hava yollarını açarak post-tussif ralleri görünür kılar.' },
+
+            { soundId: 'egophony', vitals: 'TA: 112/70 mmHg | Nabız: 104/dk | SpO₂: %92 | SS: 23/dk', story: '55 yaşında sağ alt lob pnömonisi olan hastaya stetoskopla dinlerken sürekli "Eeee" demesi isteniyor; hekim stetoskop kulaklığından tiz, nazal keçi melemesi gibi "Aaaa" sesi duyuyor.', options: ['egophony', 'vesicular', 'wheezing', 'stridor'], explanation: 'Konsolidasyon alanında yüksek harmoniklerin seçici iletimiyle "E" sesinin nazal "A" olarak duyulmasına egofoni denir.' },
+            { soundId: 'egophony', vitals: 'TA: 118/74 mmHg | Nabız: 98/dk | SpO₂: %93 | SS: 22/dk', story: '61 yaşında parapnömonik plevral efüzyonu olan hastada matite üst sınırının hemen üzerinde vokal rezonans bakılırken hastanın "E" fonasyonu genizden "A" şeklinde işitiliyor.', options: ['egophony', 'fine_crackles', 'rhonchi', 'silent_chest'], explanation: 'Plevral efüzyon üst sınırındaki komprese akciğer parankimi egofoni ("E" → "A" dönüşümü) oluşturur.' },
+            { soundId: 'egophony', vitals: 'TA: 108/68 mmHg | Nabız: 110/dk | SpO₂: %90 | SS: 24/dk', story: '47 yaşında ateş ve plöritik ağrı ile başvuran lober pnömoni hastasında sol skapula altında nazal "E-A" değişimi pozitif saptanıyor.', options: ['egophony', 'coarse_crackles', 'hamman', 'tracheal'], explanation: 'Pozitif egofoni altta yatan parankim konsolidasyonunu destekleyen klasik bir semiyoloji bulgusudur.' },
+            { soundId: 'egophony', vitals: 'TA: 116/72 mmHg | Nabız: 106/dk | SpO₂: %91 | SS: 24/dk', story: '68 yaşında pulmoner emboliye sekonder akciğer enfarktüsü gelişen hastada sağ alt zonda vokal muayenede "E" harfinin nazal "A"ya dönüştüğü fark ediliyor.', options: ['egophony', 'vesicular', 'wheezing', 'whooping'], explanation: 'Akciğer enfarktüsüne bağlı lokalize parankim konsolidasyonunda egofoni pozitif bulunabilir.' },
+            { soundId: 'egophony', vitals: 'TA: 114/72 mmHg | Nabız: 100/dk | SpO₂: %92 | SS: 22/dk', story: '50 yaşında bakteriyel pnömonili hastada konsolidasyon sınırını belirlemek amacıyla yapılan "E" fonasyon testinde keçi melemesi tarzında nazal rezonans alınıyor.', options: ['egophony', 'pleural_rub', 'amphoric', 'fine_crackles'], explanation: 'Keçi melemesi (aegophony) tarzında nazal "A" sesi konsolidasyonun tipik vokal bulgusudur.' },
+
+            { soundId: 'bronchophony', vitals: 'TA: 110/68 mmHg | Nabız: 106/dk | SpO₂: %91 | SS: 24/dk', story: '59 yaşında sol alt lob pnömonisi olan hastaya fısıltıyla "bir-iki-üç" ve yüksek sesle "doksan dokuz" dedirtiliyor; stetoskopla kelimeler kulağın dibindeymiş gibi net ve şiddetli duyuluyor.', options: ['bronchophony', 'vesicular', 'silent_chest', 'stridor'], explanation: 'Konsolide alveollerin ses dalgalarını boğmadan net iletmesi bronkofoni ve fısıltı pektorilokisi olarak adlandırılır.' },
+            { soundId: 'bronchophony', vitals: 'TA: 114/72 mmHg | Nabız: 102/dk | SpO₂: %92 | SS: 23/dk', story: '64 yaşında lober pnömonili hastada sağlıklı tarafta boğuk duyulan konuşma hecelerinin, sağ orta lob üzerinde aşırı net ve anlaşılır şekilde iletildiği saptanıyor.', options: ['bronchophony', 'wheezing', 'fine_crackles', 'pleural_rub'], explanation: 'Eksuda dolu konsolide akciğer dokusu konuşma frekanslarını hızla ileterek bronkofoniye yol açar.' },
+            { soundId: 'bronchophony', vitals: 'TA: 118/74 mmHg | Nabız: 98/dk | SpO₂: %93 | SS: 21/dk', story: '46 yaşında kazeöz pnömoni (tüberküloz konsolidasyonu) olan hastada fısıltı ile söylenen kelimelerin stetoskopla hece hece net anlaşılması (fısıltı pektorilokisi) pozitif bulunuyor.', options: ['bronchophony', 'rhonchi', 'hamman', 'tracheal'], explanation: 'Fısıltı pektorilokisi, parankim konsolidasyonunun en hassas vokal rezonans bulgularındandır.' },
+            { soundId: 'bronchophony', vitals: 'TA: 112/70 mmHg | Nabız: 104/dk | SpO₂: %91 | SS: 23/dk', story: '70 yaşında post-obstrüktif pnömoni gelişen hastada konsolidasyon bölgesinde vokal fremitus artışına eşlik eden şiddetli konuşma iletimi saptanıyor.', options: ['bronchophony', 'vesicular', 'coarse_crackles', 'squawk'], explanation: 'Taktil fremitus artışı ile bronkofoni birlikte konsolidasyon varlığını doğrular.' },
+            { soundId: 'bronchophony', vitals: 'TA: 116/72 mmHg | Nabız: 100/dk | SpO₂: %92 | SS: 22/dk', story: '52 yaşında Streptococcus pneumoniae pnömonisi hastasında "99" vokal rezonans testi yapılırken sağ alt zonda sesin çok net ve yüksek şiddette iletildiği gözleniyor.', options: ['bronchophony', 'silent_chest', 'wheezing', 'whooping'], explanation: 'Normal parankimde sönümlenen "99" sesi konsolidasyon alanında bronkofoni şeklinde net işitilir.' },
+
+            { soundId: 'pleural_rub', vitals: 'TA: 132/82 mmHg | Nabız: 104/dk | SpO₂: %94 | SS: 22/dk', story: '38 yaşında kadın hasta derin nefes almakla bıçak saplanır tarzda artan sağ yan ağrısıyla başvuruyor. Hem inspiryumda hem ekspiryumda karda yürüme veya deri gıcırtısı gibi ses duyuluyor.', options: ['pleural_rub', 'fine_crackles', 'wheezing', 'vesicular'], explanation: 'İnflamatuvar plevra yapraklarının birbirine sürtünmesi nefes tutulduğunda duran bifazik plevral frotman oluşturur.' },
+            { soundId: 'pleural_rub', vitals: 'TA: 116/74 mmHg | Nabız: 118/dk | SpO₂: %90 | SS: 26/dk', story: '49 yaşında uzun uçak yolculuğu sonrası ani plöritik göğüs ağrısı ve hemoptizi ile acile gelen hastada (pulmoner emboli) sağ bazalde kaba gıcırtı sesi işitiliyor.', options: ['pleural_rub', 'stridor', 'rhonchi', 'tracheal'], explanation: 'Periferik pulmoner embolide plevral irritasyon geliştiğinde lokalize plevral frotman duyulabilir.' },
+            { soundId: 'pleural_rub', vitals: 'TA: 154/94 mmHg | Nabız: 96/dk | SpO₂: %95 | SS: 20/dk', story: '62 yaşında kronik böbrek yetmezliği olan diyaliz hastasında üremik plörite bağlı olarak sol anterolateral alt zonda bifazik sürtünme sesi saptanıyor.', options: ['pleural_rub', 'fine_crackles', 'bronchial', 'silent_chest'], explanation: 'Üremik fibrinöz plöritte visseral ve paryetal plevranın sürtünmesi plevral frotmana neden olur.' },
+            { soundId: 'pleural_rub', vitals: 'TA: 126/80 mmHg | Nabız: 92/dk | SpO₂: %96 | SS: 19/dk', story: '29 yaşında Coxsackie virüs plörodinisi olan genç hastada nefes tutulduğunda kaybolan, solunum hareketiyle eşzamanlı deri gıcırtısı sesi duyuluyor.', options: ['pleural_rub', 'hamman', 'wheezing', 'coarse_crackles'], explanation: 'Nefes tutulduğunda durması plevral frotmanı perikardiyal frotmandan ayıran temel özelliktir.' },
+            { soundId: 'pleural_rub', vitals: 'TA: 122/78 mmHg | Nabız: 94/dk | SpO₂: %94 | SS: 21/dk', story: '67 yaşında asbest maruziyeti olan hastada plevral plak/mezotelyoma irritasyonuna bağlı sağ alt hemitoraksta gıcırdayan bifazik ses duyuluyor.', options: ['pleural_rub', 'vesicular', 'fine_crackles', 'egophony'], explanation: 'Plevra yüzeyindeki düzensizlikler solunum döngüsü boyunca plevral frotman üretir.' },
+
+            { soundId: 'hamman', vitals: 'TA: 124/78 mmHg | Nabız: 112/dk | SpO₂: %96 | SS: 20/dk', story: '21 yaşında zayıf erkek hasta şiddetli kusma ve ağırlık kaldırma sonrası ani retrosternal ağrı ile başvuruyor. Hasta nefesini tutsa bile kalp atımıyla senkron çıtırtılar duyuluyor.', options: ['hamman', 'pleural_rub', 'fine_crackles', 'wheezing'], explanation: 'Spontan pnömomediastinumda mediastinal havanın kalp sistolüyle sıkışması Hamman bulgusunu oluşturur.' },
+            { soundId: 'hamman', vitals: 'TA: 92/58 mmHg | Nabız: 130/dk | SpO₂: %91 | SS: 26/dk', story: '53 yaşında şiddetli öğürme sonrası göğüs ağrısı ve boyunda cilt altı amfizemi gelişen hastada (Boerhaave sendromu) prekordiyumda kalp atışıyla eşzamanlı çıtırtı sesleri alınıyor.', options: ['hamman', 'rhonchi', 'stridor', 'vesicular'], explanation: 'Özofagus rüptürüne bağlı pnömomediastinumda sistol senkronlu Hamman bulgusu hayat kurtarıcı bir ipucudur.' },
+            { soundId: 'hamman', vitals: 'TA: 118/74 mmHg | Nabız: 116/dk | SpO₂: %93 | SS: 24/dk', story: '26 yaşında astım atağı sırasında barotravma gelişen hastada suprasternal çentikte krepitasyon ve sol yan dekübit pozisyonda belirginleşen kalp senkronlu çıtırtılar duyuluyor.', options: ['hamman', 'coarse_crackles', 'bronchial', 'silent_chest'], explanation: 'Alveol rüptürü sonrası mediastene kaçan hava Hamman bulgusuna yol açar.' },
+            { soundId: 'hamman', vitals: 'TA: 110/68 mmHg | Nabız: 120/dk | SpO₂: %92 | SS: 24/dk', story: '30 yaşında trafik kazası sonrası künt göğüs travması geçiren hastada sternum sol kenarında kalp ritmiyle uyumlu kuru patlama/çıtırtı sesleri işitiliyor.', options: ['hamman', 'fine_crackles', 'pleural_rub', 'amphoric'], explanation: 'Travmatik pnömomediastinum veya küçük sol pnömotoraksta kalp hareketleri mediastinal havayı sıkıştırarak Hamman sesi üretir.' },
+            { soundId: 'hamman', vitals: 'TA: 120/76 mmHg | Nabız: 108/dk | SpO₂: %95 | SS: 21/dk', story: '23 yaşında doğum eylemi sırasında güçlü ıkınma (Valsalva) sonrası göğüs ağrısı gelişen hastada nefes tutulduğunda devam eden mediastinal krepitasyon duyuluyor.', options: ['hamman', 'wheezing', 'tracheal', 'bronchophony'], explanation: 'Valsalva manevrasına bağlı spontan pnömomediastinumda sistolik Hamman bulgusu tipiktir.' },
+
+            { soundId: 'silent_chest', vitals: 'TA: 94/58 mmHg | Nabız: 142/dk | SpO₂: %82 | SS: 36/dk', story: '29 yaşında ağır astım hastası acile getirildiğinde konuşamıyor, aksesuar solunum kaslarını kullanıyor ve siyanozu var. Önceki muayenedeki wheezing kaybolmuş, akciğerlerde neredeyse hiç ses duyulmuyor.', options: ['silent_chest', 'vesicular', 'bronchovesicular', 'rhonchi'], explanation: 'Status astmatikus tablosunda hava akımının wheezing bile oluşturamayacak kadar durması kritik "sessiz akciğer" bulgusudur.' },
+            { soundId: 'silent_chest', vitals: 'TA: 82/50 mmHg | Nabız: 138/dk | SpO₂: %84 | SS: 32/dk', story: '24 yaşında uzun boylu genç erkek ani göğüs ağrısı sonrası gelişen hipotansiyon, boyun venöz dolgunluğu ve trakeada sola deviasyon ile getiriliyor. Sağ hemitoraksta solunum sesi alınmıyor.', options: ['silent_chest', 'fine_crackles', 'wheezing', 'bronchial'], explanation: 'Sağ tansiyon pnömotoraksta plevral boşluktaki yüksek basınçlı hava akciğeri kollabe eder ve sağ hemitoraksta tam sessizlik oluşur.' },
+            { soundId: 'silent_chest', vitals: 'TA: 112/70 mmHg | Nabız: 108/dk | SpO₂: %90 | SS: 24/dk', story: '65 yaşında malign plevral efüzyonu olan hastada sol hemitoraksın tamamında perküsyonda taş matitesi ve vokal fremitus kaybı ile birlikte solunum seslerinin tamamen kaybolduğu saptanıyor.', options: ['silent_chest', 'stridor', 'coarse_crackles', 'hamman'], explanation: 'Masif plevral efüzyonda sıvı tabakası ses iletimini tamamen engelleyerek tek taraflı sessiz akciğer tablosu yapar.' },
+            { soundId: 'silent_chest', vitals: 'TA: 106/66 mmHg | Nabız: 116/dk | SpO₂: %88 | SS: 26/dk', story: '58 yaşında yoğun bakımda mukus tıkacına bağlı sağ ana bronş total tıkanıklığı (total atelektazi) gelişen hastada sağ akciğerde solunum sesleri duyulmuyor.', options: ['silent_chest', 'wheezing', 'pleural_rub', 'amphoric'], explanation: 'Ana bronşun tam tıkanması sonucu ilgili akciğere hava girişi durur ve sessiz akciğer bulgusu ortaya çıkar.' },
+            { soundId: 'silent_chest', vitals: 'TA: 88/54 mmHg | Nabız: 136/dk | SpO₂: %83 | SS: 34/dk', story: '68 yaşında ağır KOAH hastası hiperkapnik koma ve CO₂ narkozu sınırında acile getiriliyor. Göğüs hareketleri minimal ve oskültasyonda solunum sesi işitilmiyor.', options: ['silent_chest', 'vesicular', 'bronchial', 'egophony'], explanation: 'İleri solunum kas yorgunluğu ve kritik hava akımı obstrüksiyonunda sessiz akciğer acil ventilasyon desteği gerektirir.' }
+        ];
+
+        /**
+         * 4. GERÇEK ZAMANLI WEB AUDIO API AKCİĞER SESİ SENTEZLEYİCİ
+         */
+        class LungSoundSynthesizer {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.analyser = null;
+                this.isPlaying = false;
+                this.currentSoundType = 'vesicular';
+                this.respRate = 16;
+                this.volume = 0.85;
+                this.schedulerTimer = null;
+                this.nextBreathTime = 0;
+                this.breathPhase = 'HAZIR';
+                this.phaseStartTime = 0;
+                this.cycleDuration = 3.75;
+                this.activeNodes = new Set();
+            }
+
+            registerNode(node) {
+                if (!node) return;
+                this.activeNodes.add(node);
+                node.onended = () => {
+                    this.activeNodes.delete(node);
+                };
+            }
+
+            initContext() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = this.volume;
+
+                    this.analyser = this.ctx.createAnalyser();
+                    this.analyser.fftSize = 1024;
+                    this.analyser.smoothingTimeConstant = 0.82;
+
+                    this.masterGain.connect(this.analyser);
+                    this.analyser.connect(this.ctx.destination);
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+                    this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+                }
+            }
+
+            createNoiseBuffer(duration = 4.0, pink = true) {
+                const sampleRate = this.ctx.sampleRate;
+                const length = Math.floor(sampleRate * duration);
+                const buffer = this.ctx.createBuffer(1, length, sampleRate);
+                const data = buffer.getChannelData(0);
+
+                if (!pink) {
+                    for (let i = 0; i < length; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    return buffer;
+                }
+
+                let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                for (let i = 0; i < length; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.99886 * b0 + white * 0.0555179;
+                    b1 = 0.99332 * b1 + white * 0.0750759;
+                    b2 = 0.96900 * b2 + white * 0.1538520;
+                    b3 = 0.86650 * b3 + white * 0.3104856;
+                    b4 = 0.55000 * b4 + white * 0.5329522;
+                    b5 = -0.7616 * b5 - white * 0.0168980;
+                    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+                    b6 = white * 0.115926;
+                }
+                return buffer;
+            }
+
+            start(soundType) {
+                this.initContext();
+                this.stop(false);
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+                    this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+                }
+                this.currentSoundType = soundType;
+                this.isPlaying = true;
+                this.nextBreathTime = this.ctx.currentTime + 0.03;
+                this.scheduleLoop();
+            }
+
+            stop(resetState = true) {
+                if (this.schedulerTimer) {
+                    clearTimeout(this.schedulerTimer);
+                    this.schedulerTimer = null;
+                }
+                // Önceden zamanlanmış ve çalmakta olan tüm düğümleri anında sustur
+                if (this.ctx && this.masterGain) {
+                    const now = this.ctx.currentTime;
+                    this.masterGain.gain.cancelScheduledValues(now);
+                    this.masterGain.gain.setValueAtTime(0.0001, now);
+                }
+                this.activeNodes.forEach(node => {
+                    try {
+                        node.stop(0);
+                        node.disconnect();
+                    } catch (e) {}
+                });
+                this.activeNodes.clear();
+
+                if (resetState) {
+                    this.isPlaying = false;
+                    this.breathPhase = 'DURDURULDU';
+                }
+            }
+
+            setRespRate(rr) {
+                this.respRate = Number(rr);
+            }
+
+            setVolume(volPercent) {
+                this.volume = Number(volPercent) / 100;
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
+                }
+            }
+
+            scheduleLoop() {
+                if (!this.isPlaying) return;
+
+                const cycleDur = 60 / this.respRate;
+                this.cycleDuration = cycleDur;
+
+                while (this.nextBreathTime < this.ctx.currentTime + 0.35) {
+                    this.triggerBreathCycle(this.nextBreathTime, cycleDur, this.currentSoundType);
+                    this.phaseStartTime = this.nextBreathTime;
+                    this.nextBreathTime += cycleDur;
+                }
+
+                this.schedulerTimer = setTimeout(() => this.scheduleLoop(), 80);
+            }
+
+            getCurrentPhaseText() {
+                if (!this.isPlaying || !this.ctx) return 'HAZIR';
+                const elapsed = (this.ctx.currentTime - this.phaseStartTime) % this.cycleDuration;
+                const ratio = elapsed / this.cycleDuration;
+                if (this.currentSoundType === 'hamman') return 'SİSTOLİK MEDİASTİNAL FAZ';
+                if (this.currentSoundType === 'egophony' || this.currentSoundType === 'bronchophony') return 'VOKAL REZONANS FAZI';
+                if (this.currentSoundType === 'post_tussive' || this.currentSoundType === 'post_tussive_crackles') {
+                    return ratio < 0.28 ? 'ÖKSÜRÜK MANEVRASI' : 'POST-TUSSİF İNSPİRYUM (I)';
+                }
+                if (ratio < 0.42) return 'İNSPİRYUM (I)';
+                if (ratio < 0.48) return 'FAZ GEÇİŞİ';
+                return 'EKSPİRYUM (E)';
+            }
+
+            triggerBreathCycle(t0, dur, type) {
+                const inspDur = dur * 0.40;
+                const expDur = dur * 0.52;
+                const expStart = t0 + inspDur + (dur * 0.04);
+
+                const playFilteredNoise = (start, length, freq, q, peakGain, filterType = 'bandpass', pink = true) => {
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = this.createNoiseBuffer(length + 0.2, pink);
+                    this.registerNode(src);
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = filterType;
+                    filter.frequency.setValueAtTime(freq, start);
+                    filter.Q.setValueAtTime(q, start);
+
+                    const env = this.ctx.createGain();
+                    env.gain.setValueAtTime(0.0001, start);
+                    env.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain), start + length * 0.35);
+                    env.gain.exponentialRampToValueAtTime(0.0001, start + length);
+
+                    src.connect(filter);
+                    filter.connect(env);
+                    env.connect(this.masterGain);
+
+                    src.start(start);
+                    src.stop(start + length + 0.05);
+                };
+
+                const triggerCrackles = (start, length, count, freqCenter, crackleDur, gainLevel) => {
+                    for (let i = 0; i < count; i++) {
+                        const offset = Math.pow(Math.random(), 0.7) * length;
+                        const ct = start + offset;
+                        const osc = this.ctx.createOscillator();
+                        osc.type = 'triangle';
+                        this.registerNode(osc);
+
+                        const f = freqCenter * (0.8 + Math.random() * 0.5);
+                        osc.frequency.setValueAtTime(f, ct);
+                        osc.frequency.exponentialRampToValueAtTime(f * 0.35, ct + crackleDur);
+
+                        const g = this.ctx.createGain();
+                        const amp = gainLevel * (0.5 + Math.random() * 0.7);
+                        g.gain.setValueAtTime(0.0001, ct);
+                        g.gain.linearRampToValueAtTime(amp, ct + 0.0015);
+                        g.gain.exponentialRampToValueAtTime(0.0001, ct + crackleDur);
+
+                        osc.connect(g);
+                        g.connect(this.masterGain);
+                        osc.start(ct);
+                        osc.stop(ct + crackleDur + 0.01);
+                    }
+                };
+
+                switch (type) {
+                    case 'vesicular':
+                        // Belirgin, yumuşak ve net duyulabilir veziküler hava akımı sentezi
+                        playFilteredNoise(t0, inspDur, 230, 1.35, 1.15, 'lowpass', true);
+                        playFilteredNoise(t0, inspDur * 0.92, 185, 1.8, 0.55, 'bandpass', false);
+                        playFilteredNoise(expStart, expDur * 0.42, 165, 1.2, 0.44, 'lowpass', true);
+                        break;
+
+                    case 'bronchovesicular':
+                        playFilteredNoise(t0, inspDur, 280, 1.5, 0.52, 'bandpass', true);
+                        playFilteredNoise(expStart, expDur * 0.85, 260, 1.5, 0.48, 'bandpass', true);
+                        break;
+
+                    case 'bronchial':
+                        playFilteredNoise(t0, inspDur * 0.85, 520, 2.4, 0.48, 'bandpass', false);
+                        playFilteredNoise(expStart + 0.08, expDur * 1.05, 480, 2.6, 0.68, 'bandpass', false);
+                        break;
+
+                    case 'tracheal':
+                        playFilteredNoise(t0, inspDur * 0.9, 760, 2.2, 0.65, 'bandpass', false);
+                        playFilteredNoise(expStart + 0.1, expDur * 0.95, 740, 2.2, 0.65, 'bandpass', false);
+                        break;
+
+                    case 'wheezing': {
+                        playFilteredNoise(t0, inspDur, 180, 1.1, 0.32, 'lowpass', true);
+                        playFilteredNoise(expStart, expDur * 1.15, 220, 1.3, 0.30, 'lowpass', true);
+                        const freqs = [460, 585, 740];
+                        freqs.forEach((f, idx) => {
+                            const osc = this.ctx.createOscillator();
+                            osc.type = 'sine';
+                            this.registerNode(osc);
+                            osc.frequency.setValueAtTime(f, expStart);
+                            osc.frequency.linearRampToValueAtTime(f * 0.93, expStart + expDur * 1.1);
+
+                            const g = this.ctx.createGain();
+                            g.gain.setValueAtTime(0.0001, expStart);
+                            g.gain.linearRampToValueAtTime(0.14 - idx * 0.025, expStart + expDur * 0.25);
+                            g.gain.exponentialRampToValueAtTime(0.0001, expStart + expDur * 1.12);
+
+                            osc.connect(g);
+                            g.connect(this.masterGain);
+                            osc.start(expStart);
+                            osc.stop(expStart + expDur * 1.15);
+                        });
+                        break;
+                    }
+
+                    case 'rhonchi': {
+                        playFilteredNoise(t0, inspDur, 170, 1.2, 0.35, 'lowpass', true);
+                        playFilteredNoise(expStart, expDur, 160, 1.2, 0.38, 'lowpass', true);
+
+                        const carrier = this.ctx.createOscillator();
+                        carrier.type = 'sawtooth';
+                        this.registerNode(carrier);
+                        carrier.frequency.setValueAtTime(125, expStart);
+                        carrier.frequency.linearRampToValueAtTime(108, expStart + expDur);
+
+                        const lfo = this.ctx.createOscillator();
+                        this.registerNode(lfo);
+                        lfo.frequency.value = 26;
+                        const lfoGain = this.ctx.createGain();
+                        lfoGain.gain.value = 18;
+                        lfo.connect(lfoGain);
+                        lfoGain.connect(carrier.frequency);
+
+                        const lp = this.ctx.createBiquadFilter();
+                        lp.type = 'lowpass';
+                        lp.frequency.value = 240;
+
+                        const g = this.ctx.createGain();
+                        g.gain.setValueAtTime(0.0001, expStart);
+                        g.gain.linearRampToValueAtTime(0.24, expStart + expDur * 0.2);
+                        g.gain.exponentialRampToValueAtTime(0.0001, expStart + expDur);
+
+                        carrier.connect(lp);
+                        lp.connect(g);
+                        g.connect(this.masterGain);
+
+                        carrier.start(expStart);
+                        lfo.start(expStart);
+                        carrier.stop(expStart + expDur + 0.05);
+                        lfo.stop(expStart + expDur + 0.05);
+                        break;
+                    }
+
+                    case 'stridor': {
+                        playFilteredNoise(t0, inspDur * 1.1, 880, 3.5, 0.45, 'bandpass', false);
+                        const osc = this.ctx.createOscillator();
+                        osc.type = 'sawtooth';
+                        this.registerNode(osc);
+                        osc.frequency.setValueAtTime(680, t0);
+                        osc.frequency.linearRampToValueAtTime(790, t0 + inspDur * 0.5);
+                        osc.frequency.linearRampToValueAtTime(650, t0 + inspDur * 1.1);
+
+                        const bp = this.ctx.createBiquadFilter();
+                        bp.type = 'bandpass';
+                        bp.frequency.value = 760;
+                        bp.Q.value = 4.5;
+
+                        const g = this.ctx.createGain();
+                        g.gain.setValueAtTime(0.0001, t0);
+                        g.gain.linearRampToValueAtTime(0.32, t0 + inspDur * 0.2);
+                        g.gain.exponentialRampToValueAtTime(0.0001, t0 + inspDur * 1.1);
+
+                        osc.connect(bp);
+                        bp.connect(g);
+                        g.connect(this.masterGain);
+                        osc.start(t0);
+                        osc.stop(t0 + inspDur * 1.15);
+
+                        playFilteredNoise(expStart, expDur * 0.6, 520, 2.0, 0.22, 'bandpass', true);
+                        break;
+                    }
+
+                    case 'squawk': {
+                        playFilteredNoise(t0, inspDur, 180, 1.2, 0.35, 'lowpass', true);
+                        triggerCrackles(t0 + inspDur * 0.55, inspDur * 0.42, 7, 1100, 0.006, 0.25);
+
+                        const sqStart = t0 + inspDur * 0.72;
+                        const sqDur = 0.16;
+                        const osc = this.ctx.createOscillator();
+                        osc.type = 'sine';
+                        this.registerNode(osc);
+                        osc.frequency.setValueAtTime(620, sqStart);
+                        osc.frequency.exponentialRampToValueAtTime(980, sqStart + sqDur);
+
+                        const g = this.ctx.createGain();
+                        g.gain.setValueAtTime(0.0001, sqStart);
+                        g.gain.linearRampToValueAtTime(0.28, sqStart + 0.03);
+                        g.gain.exponentialRampToValueAtTime(0.0001, sqStart + sqDur);
+
+                        osc.connect(g);
+                        g.connect(this.masterGain);
+                        osc.start(sqStart);
+                        osc.stop(sqStart + sqDur + 0.02);
+
+                        playFilteredNoise(expStart, expDur * 0.4, 140, 1.0, 0.18, 'lowpass', true);
+                        break;
+                    }
+
+                    case 'fine_crackles':
+                        playFilteredNoise(t0, inspDur, 175, 1.1, 0.38, 'lowpass', true);
+                        triggerCrackles(t0 + inspDur * 0.55, inspDur * 0.45, 15, 1350, 0.005, 0.36);
+                        playFilteredNoise(expStart, expDur * 0.4, 140, 1.0, 0.18, 'lowpass', true);
+                        break;
+
+                    case 'coarse_crackles':
+                        playFilteredNoise(t0, inspDur, 190, 1.1, 0.38, 'lowpass', true);
+                        triggerCrackles(t0 + 0.05, inspDur * 0.55, 8, 420, 0.018, 0.45);
+                        playFilteredNoise(expStart, expDur * 0.65, 170, 1.1, 0.28, 'lowpass', true);
+                        triggerCrackles(expStart + 0.05, expDur * 0.5, 6, 380, 0.018, 0.38);
+                        break;
+
+                    case 'amphoric': {
+                        playFilteredNoise(t0, inspDur * 0.9, 580, 7.5, 0.58, 'bandpass', false);
+                        playFilteredNoise(expStart + 0.05, expDur * 1.05, 560, 8.0, 0.64, 'bandpass', false);
+                        const overtone = this.ctx.createOscillator();
+                        overtone.type = 'sine';
+                        this.registerNode(overtone);
+                        overtone.frequency.setValueAtTime(570, expStart + 0.05);
+                        const og = this.ctx.createGain();
+                        og.gain.setValueAtTime(0.0001, expStart + 0.05);
+                        og.gain.linearRampToValueAtTime(0.11, expStart + expDur * 0.3);
+                        og.gain.exponentialRampToValueAtTime(0.0001, expStart + expDur);
+                        overtone.connect(og);
+                        og.connect(this.masterGain);
+                        overtone.start(expStart + 0.05);
+                        overtone.stop(expStart + expDur + 0.02);
+                        break;
+                    }
+
+                    case 'whooping': {
+                        for (let c = 0; c < 3; c++) {
+                            const ct = t0 + c * 0.24;
+                            playFilteredNoise(ct, 0.16, 340, 1.6, 0.48, 'bandpass', false);
+                        }
+                        const whoopStart = t0 + 0.82;
+                        const whoopDur = dur * 0.42;
+                        const osc = this.ctx.createOscillator();
+                        osc.type = 'sawtooth';
+                        this.registerNode(osc);
+                        osc.frequency.setValueAtTime(520, whoopStart);
+                        osc.frequency.exponentialRampToValueAtTime(920, whoopStart + whoopDur * 0.45);
+                        osc.frequency.exponentialRampToValueAtTime(640, whoopStart + whoopDur);
+
+                        const bp = this.ctx.createBiquadFilter();
+                        bp.type = 'bandpass';
+                        bp.frequency.value = 840;
+                        bp.Q.value = 4.0;
+
+                        const g = this.ctx.createGain();
+                        g.gain.setValueAtTime(0.0001, whoopStart);
+                        g.gain.linearRampToValueAtTime(0.32, whoopStart + whoopDur * 0.25);
+                        g.gain.exponentialRampToValueAtTime(0.0001, whoopStart + whoopDur);
+
+                        osc.connect(bp);
+                        bp.connect(g);
+                        g.connect(this.masterGain);
+                        osc.start(whoopStart);
+                        osc.stop(whoopStart + whoopDur + 0.05);
+                        break;
+                    }
+
+                    case 'post_tussive':
+                    case 'post_tussive_crackles': {
+                        // Kısa ekspiratuvar öksürük manevrası + hemen ardından derin inspiryumda ortaya çıkan apikal raller
+                        playFilteredNoise(t0, 0.24, 340, 1.5, 0.62, 'bandpass', false);
+                        const inspStart = t0 + 0.34;
+                        const postInspDur = dur * 0.58;
+                        playFilteredNoise(inspStart, postInspDur, 195, 1.2, 0.55, 'lowpass', true);
+                        triggerCrackles(inspStart + postInspDur * 0.18, postInspDur * 0.72, 16, 1220, 0.008, 0.52);
+                        break;
+                    }
+
+                    case 'egophony': {
+                        const vStart = t0 + 0.15;
+                        const vDur = dur * 0.65;
+                        const src = this.ctx.createOscillator();
+                        src.type = 'sawtooth';
+                        this.registerNode(src);
+                        src.frequency.setValueAtTime(145, vStart);
+
+                        const f1 = this.ctx.createBiquadFilter();
+                        f1.type = 'bandpass';
+                        f1.frequency.value = 780;
+                        f1.Q.value = 5.0;
+
+                        const f2 = this.ctx.createBiquadFilter();
+                        f2.type = 'bandpass';
+                        f2.frequency.value = 1350;
+                        f2.Q.value = 6.0;
+
+                        const g = this.ctx.createGain();
+                        g.gain.setValueAtTime(0.0001, vStart);
+                        g.gain.linearRampToValueAtTime(0.24, vStart + 0.12);
+                        g.gain.exponentialRampToValueAtTime(0.0001, vStart + vDur);
+
+                        src.connect(f1);
+                        src.connect(f2);
+                        f1.connect(g);
+                        f2.connect(g);
+                        g.connect(this.masterGain);
+
+                        src.start(vStart);
+                        src.stop(vStart + vDur + 0.05);
+                        break;
+                    }
+
+                    case 'bronchophony': {
+                        const syllables = [0.15, 0.65, 1.15];
+                        syllables.forEach((offset, idx) => {
+                            const sStart = t0 + offset;
+                            const sDur = 0.32;
+                            const osc = this.ctx.createOscillator();
+                            osc.type = 'sawtooth';
+                            this.registerNode(osc);
+                            osc.frequency.setValueAtTime(132 + idx * 6, sStart);
+
+                            const bp = this.ctx.createBiquadFilter();
+                            bp.type = 'bandpass';
+                            bp.frequency.value = 540;
+                            bp.Q.value = 2.8;
+
+                            const g = this.ctx.createGain();
+                            g.gain.setValueAtTime(0.0001, sStart);
+                            g.gain.linearRampToValueAtTime(0.26, sStart + 0.05);
+                            g.gain.exponentialRampToValueAtTime(0.0001, sStart + sDur);
+
+                            osc.connect(bp);
+                            bp.connect(g);
+                            g.connect(this.masterGain);
+                            osc.start(sStart);
+                            osc.stop(sStart + sDur + 0.03);
+                        });
+                        break;
+                    }
+
+                    case 'pleural_rub':
+                        triggerCrackles(t0 + inspDur * 0.25, inspDur * 0.65, 16, 620, 0.025, 0.42);
+                        triggerCrackles(expStart + expDur * 0.15, expDur * 0.65, 15, 580, 0.025, 0.40);
+                        break;
+
+                    case 'hamman': {
+                        const beatInterval = 0.75;
+                        for (let bt = t0; bt < t0 + dur - 0.1; bt += beatInterval) {
+                            triggerCrackles(bt, 0.14, 5, 1250, 0.008, 0.46);
+                        }
+                        break;
+                    }
+
+                    case 'silent_chest':
+                        playFilteredNoise(t0, inspDur, 90, 0.8, 0.035, 'lowpass', true);
+                        break;
+                }
+            }
+        }
+
+        const audioEngine = new LungSoundSynthesizer();
+
+        /**
+         * 5. UYGULAMA DURUMU & TEMA KONTROLÜ
+         */
+        let currentMode = 'lab';
+        let selectedSoundId = 'vesicular';
+        let currentTorsoView = 'anterior';
+        let selectedSpotId = 'ant_r_lower';
+        let currentTheme = 'dark';
+        let activeAccordionCategory = 'Normal Solunum Sesleri';
+
+        function toggleTheme() {
+            const htmlEl = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            const label = document.getElementById('theme-label');
+
+            if (currentTheme === 'dark') {
+                currentTheme = 'light';
+                htmlEl.classList.remove('dark');
+                htmlEl.classList.add('light');
+                icon.className = 'fa-solid fa-moon text-sky-500';
+                label.textContent = 'Koyu Mod';
+            } else {
+                currentTheme = 'dark';
+                htmlEl.classList.remove('light');
+                htmlEl.classList.add('dark');
+                icon.className = 'fa-solid fa-sun text-amber-400';
+                label.textContent = 'Aydınlık Mod';
+            }
+        }
+
+        function showToast(msg, iconClass = 'fa-circle-info text-sky-400') {
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-message');
+            if (!box) return;
+
+            icon.className = `fa-solid ${iconClass}`;
+            text.textContent = msg;
+            box.classList.remove('hidden');
+
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3200);
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            audioEngine.stop(true);
+            updatePlayButtonUI(false);
+            updateQuizPlayButtonUI(false);
+
+            const labView = document.getElementById('view-lab');
+            const quizView = document.getElementById('view-quiz');
+            const tabLab = document.getElementById('tab-lab');
+            const tabQuiz = document.getElementById('tab-quiz');
+
+            if (mode === 'lab') {
+                labView.classList.remove('hidden');
+                quizView.classList.add('hidden');
+                quizView.classList.remove('flex');
+
+                tabLab.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 bg-sky-500 text-slate-950 shadow-sm';
+                tabQuiz.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2';
+            } else {
+                labView.classList.add('hidden');
+                quizView.classList.remove('hidden');
+                quizView.classList.add('flex');
+
+                tabQuiz.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 bg-sky-500 text-slate-950 shadow-sm';
+                tabLab.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition-all flex items-center gap-2';
+
+                if (!quizSession.active && !quizSession.finished) {
+                    resetToQuizSetup();
+                }
+            }
+        }
+
+        /**
+         * 6. LABORATUVAR ARAYÜZÜ (TEKLİ AKORDEON MENÜ) VE SES SEÇİMİ
+         */
+        function toggleAccordionCategory(catName) {
+            activeAccordionCategory = (activeAccordionCategory === catName) ? null : catName;
+            renderSoundList(document.getElementById('sound-search')?.value || '');
+        }
+
+        function renderSoundList(filterText = '') {
+            const container = document.getElementById('sound-list-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const query = (filterText || '').toLowerCase().trim();
+            const categories = [
+                'Normal Solunum Sesleri',
+                'Sürekli Ek Sesler (Müzikal)',
+                'Kesintili Ek Sesler (Raller)',
+                'Nadir & Özel Oskültasyon Bulguları',
+                'Diğer Patolojik Sesler & Bulgular'
+            ];
+
+            let totalShown = 0;
+
+            categories.forEach(cat => {
+                const items = LUNG_SOUNDS.filter(s => {
+                    if (s.category !== cat) return false;
+                    if (!query) return true;
+                    return s.name.toLowerCase().includes(query) ||
+                           s.subtitle.toLowerCase().includes(query) ||
+                           s.conditions.some(c => c.toLowerCase().includes(query));
+                });
+
+                if (items.length === 0) return;
+                totalShown += items.length;
+
+                const isExpanded = query.length > 0 || activeAccordionCategory === cat;
+
+                const groupDiv = document.createElement('div');
+                groupDiv.className = `border rounded-xl transition-colors overflow-hidden ${
+                    isExpanded
+                        ? 'border-sky-500/40 bg-med-900/70'
+                        : 'border-slate-800/80 bg-med-950/50'
+                }`;
+
+                const headerBtn = document.createElement('button');
+                headerBtn.type = 'button';
+                headerBtn.onclick = () => toggleAccordionCategory(cat);
+                headerBtn.className = 'w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-med-850/70 transition-colors';
+                headerBtn.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider ${isExpanded ? 'text-sky-300' : 'text-slate-300'} truncate">${cat}</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-sky-400 shrink-0">${items.length}</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-down text-[11px] ${isExpanded ? 'text-sky-400 rotate-180' : 'text-slate-400'} transition-transform duration-200"></i>
+                `;
+                groupDiv.appendChild(headerBtn);
+
+                const listDiv = document.createElement('div');
+                listDiv.className = isExpanded ? 'p-2 pt-0 space-y-1.5 border-t border-slate-800/60' : 'hidden';
+
+                items.forEach(sound => {
+                    const isSelected = sound.id === selectedSoundId;
+                    const dotColor = {
+                        emerald: 'bg-emerald-400',
+                        sky: 'bg-sky-400',
+                        amber: 'bg-amber-400',
+                        rose: 'bg-rose-400'
+                    }[sound.badgeColor] || 'bg-sky-400';
+
+                    const btn = document.createElement('button');
+                    btn.onclick = () => selectSound(sound.id);
+                    btn.className = `w-full text-left p-2.5 rounded-xl border transition-all flex items-start gap-2.5 ${
+                        isSelected
+                            ? 'bg-sky-500/15 border-sky-500/50 text-white shadow-sm'
+                            : 'bg-med-900/60 border-slate-800/70 text-slate-300 hover:bg-med-850 hover:border-slate-700'
+                    }`;
+
+                    btn.innerHTML = `
+                        <span class="w-2.5 h-2.5 rounded-full ${dotColor} mt-1.5 shrink-0"></span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-semibold truncate">${sound.name}</div>
+                            <div class="text-[11px] text-slate-400 truncate mt-0.5">${sound.subtitle}</div>
+                        </div>
+                    `;
+                    listDiv.appendChild(btn);
+                });
+
+                groupDiv.appendChild(listDiv);
+                container.appendChild(groupDiv);
+            });
+
+            if (totalShown === 0) {
+                container.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">Aramanızla eşleşen akciğer sesi bulunamadı.</div>`;
+            }
+        }
+
+        function selectSound(soundId) {
+            selectedSoundId = soundId;
+            const sound = LUNG_SOUNDS.find(s => s.id === soundId) || LUNG_SOUNDS[0];
+            activeAccordionCategory = sound.category;
+
+            renderSoundList(document.getElementById('sound-search')?.value || '');
+
+            document.getElementById('detail-sound-title').textContent = sound.name;
+            document.getElementById('sound-category-badge').textContent = sound.category;
+            document.getElementById('sound-timing-badge').textContent = sound.timing;
+            document.getElementById('detail-acoustic').textContent = sound.acoustic;
+            document.getElementById('detail-ie-ratio').textContent = sound.ieRatio;
+            document.getElementById('detail-mechanism').textContent = sound.mechanism;
+            document.getElementById('detail-pearl').textContent = sound.pearl;
+
+            const badgeColors = {
+                emerald: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+                sky: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+                amber: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+                rose: 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+            };
+            document.getElementById('sound-category-badge').className = `px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeColors[sound.badgeColor]}`;
+
+            const condContainer = document.getElementById('detail-conditions');
+            condContainer.innerHTML = '';
+            sound.conditions.forEach(c => {
+                const span = document.createElement('span');
+                span.className = 'px-2.5 py-1 rounded-lg text-xs bg-med-950 border border-slate-800 text-slate-200';
+                span.textContent = c;
+                condContainer.appendChild(span);
+            });
+
+            if (sound.spots && sound.spots.length > 0) {
+                const firstSpot = sound.spots[0];
+                if (firstSpot.startsWith('post_') && currentTorsoView !== 'posterior') {
+                    setTorsoView('posterior', false);
+                } else if (firstSpot.startsWith('ant_') && currentTorsoView !== 'anterior') {
+                    setTorsoView('anterior', false);
+                }
+                selectedSpotId = firstSpot;
+            }
+
+            renderTorsoSpots();
+
+            if (audioEngine.isPlaying) {
+                audioEngine.start(sound.synthType);
+            }
+        }
+
+        function setTorsoView(view, reRender = true) {
+            currentTorsoView = view;
+            const btnAnt = document.getElementById('btn-view-ant');
+            const btnPost = document.getElementById('btn-view-post');
+            const leftLbl = document.getElementById('label-left-side');
+            const rightLbl = document.getElementById('label-right-side');
+
+            if (view === 'anterior') {
+                btnAnt.className = 'px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-medium transition';
+                btnPost.className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition';
+                leftLbl.textContent = 'SAĞ';
+                rightLbl.textContent = 'SOL';
+            } else {
+                btnPost.className = 'px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-medium transition';
+                btnAnt.className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition';
+                leftLbl.textContent = 'SOL';
+                rightLbl.textContent = 'SAĞ';
+            }
+
+            if (reRender) {
+                const spots = TORSO_SPOTS[view];
+                if (!spots.some(s => s.id === selectedSpotId)) {
+                    selectedSpotId = spots[0].id;
+                }
+                renderTorsoSpots();
+            }
+        }
+
+        function renderTorsoSpots() {
+            const layer = document.getElementById('auscultation-spots-layer');
+            if (!layer) return;
+            layer.innerHTML = '';
+
+            const sound = LUNG_SOUNDS.find(s => s.id === selectedSoundId) || LUNG_SOUNDS[0];
+            const spots = TORSO_SPOTS[currentTorsoView] || [];
+
+            spots.forEach(spot => {
+                const isSelected = spot.id === selectedSpotId;
+                const isRecommended = sound.spots.includes(spot.id);
+
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', 'cursor-pointer');
+                g.onclick = () => {
+                    selectedSpotId = spot.id;
+                    renderTorsoSpots();
+                    if (!audioEngine.isPlaying) {
+                        toggleAudio();
+                    }
+                };
+
+                if (isSelected) {
+                    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    ring.setAttribute('cx', spot.x);
+                    ring.setAttribute('cy', spot.y);
+                    ring.setAttribute('r', '13');
+                    ring.setAttribute('fill', 'rgba(56, 189, 248, 0.16)');
+                    ring.setAttribute('stroke', '#38bdf8');
+                    ring.setAttribute('stroke-width', '1.8');
+                    g.appendChild(ring);
+                }
+
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', spot.x);
+                circle.setAttribute('cy', spot.y);
+                circle.setAttribute('r', isSelected ? '7.5' : '6');
+                circle.setAttribute('fill', isSelected ? '#38bdf8' : (isRecommended ? '#10b981' : '#334155'));
+                circle.setAttribute('stroke', '#0f172a');
+                circle.setAttribute('stroke-width', '2');
+                g.appendChild(circle);
+
+                layer.appendChild(g);
+            });
+
+            const allSpots = [...TORSO_SPOTS.anterior, ...TORSO_SPOTS.posterior];
+            const activeSpot = allSpots.find(s => s.id === selectedSpotId) || spots[0];
+            if (activeSpot) {
+                document.getElementById('active-spot-name').textContent = activeSpot.label;
+                const matchBadge = document.getElementById('spot-match-badge');
+                if (sound.spots.includes(activeSpot.id)) {
+                    matchBadge.textContent = 'Tipik Odak';
+                    matchBadge.className = 'px-2 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+                } else {
+                    matchBadge.textContent = 'Alternatif Odak';
+                    matchBadge.className = 'px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700';
+                }
+            }
+        }
+
+        function toggleAudio() {
+            const sound = LUNG_SOUNDS.find(s => s.id === selectedSoundId) || LUNG_SOUNDS[0];
+            if (audioEngine.isPlaying) {
+                audioEngine.stop(true);
+                updatePlayButtonUI(false);
+            } else {
+                audioEngine.start(sound.synthType);
+                updatePlayButtonUI(true);
+            }
+        }
+
+        function updatePlayButtonUI(playing) {
+            const icon = document.getElementById('play-icon');
+            const text = document.getElementById('play-text');
+            const led = document.getElementById('live-led');
+
+            if (playing) {
+                icon.className = 'fa-solid fa-stop';
+                text.textContent = 'Durdur';
+                led.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+            } else {
+                icon.className = 'fa-solid fa-play';
+                text.textContent = 'Sesi Dinle';
+                led.className = 'w-2 h-2 rounded-full bg-slate-600';
+            }
+        }
+
+        function updateRespRate(val) {
+            document.getElementById('rr-value-label').textContent = `${val} / dk`;
+            audioEngine.setRespRate(val);
+        }
+
+        function updateVolume(val) {
+            document.getElementById('vol-value-label').textContent = `%${val}`;
+            audioEngine.setVolume(val);
+        }
+
+        /**
+         * 7. KLİNİK VAKA SINAVI MOTORU (5 / 10 / 15 / 20 SORU & 105 VAKA HAVUZU)
+         */
+        let quizSession = {
+            active: false,
+            finished: false,
+            totalQuestions: 10,
+            currentIndex: 0,
+            questions: [],
+            score: 0,
+            correctCount: 0,
+            currentStreak: 0,
+            maxStreak: 0,
+            answeredCurrent: false,
+            history: []
+        };
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function resetToQuizSetup() {
+            audioEngine.stop(true);
+            updateQuizPlayButtonUI(false);
+            quizSession.active = false;
+            quizSession.finished = false;
+
+            document.getElementById('quiz-setup-card').classList.remove('hidden');
+            document.getElementById('quiz-active-card').classList.add('hidden');
+            document.getElementById('quiz-result-card').classList.add('hidden');
+        }
+
+        function startQuizSession(questionCount) {
+            const indexedPool = QUIZ_CASES.map((c, idx) => ({ ...c, poolNumber: idx + 1 }));
+            const selectedPool = shuffleArray(indexedPool).slice(0, questionCount);
+
+            quizSession = {
+                active: true,
+                finished: false,
+                totalQuestions: questionCount,
+                currentIndex: 0,
+                questions: selectedPool,
+                score: 0,
+                correctCount: 0,
+                currentStreak: 0,
+                maxStreak: 0,
+                answeredCurrent: false,
+                history: []
+            };
+
+            document.getElementById('quiz-setup-card').classList.add('hidden');
+            document.getElementById('quiz-result-card').classList.add('hidden');
+            document.getElementById('quiz-active-card').classList.remove('hidden');
+
+            document.getElementById('quiz-live-score').textContent = '0';
+            document.getElementById('quiz-score-badge').textContent = '0 Puan';
+
+            loadQuizQuestion();
+        }
+
+        function loadQuizQuestion() {
+            audioEngine.stop(true);
+            updateQuizPlayButtonUI(false);
+            quizSession.answeredCurrent = false;
+
+            const qIndex = quizSession.currentIndex;
+            const total = quizSession.totalQuestions;
+            const caseData = quizSession.questions[qIndex];
+
+            document.getElementById('quiz-case-id-badge').textContent = `Vaka #${String(caseData.poolNumber).padStart(3, '0')} / ${QUIZ_CASES.length}`;
+            document.getElementById('quiz-progress-text').textContent = `Soru ${qIndex + 1} / ${total}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((qIndex + 1) / total) * 100}%`;
+            document.getElementById('quiz-patient-vitals').textContent = caseData.vitals;
+            document.getElementById('quiz-case-story').textContent = caseData.story;
+            document.getElementById('quiz-feedback-box').classList.add('hidden');
+
+            const nextBtn = document.getElementById('btn-next-question');
+            nextBtn.textContent = (qIndex === total - 1) ? 'Sınavı Bitir & Sonuçları Gör' : 'Sonraki Vaka →';
+
+            const optionsGrid = document.getElementById('quiz-options-grid');
+            optionsGrid.innerHTML = '';
+
+            const shuffledOpts = shuffleArray(caseData.options);
+            const letters = ['A', 'B', 'C', 'D'];
+
+            shuffledOpts.forEach((optId, idx) => {
+                const soundObj = LUNG_SOUNDS.find(s => s.id === optId);
+                if (!soundObj) return;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.soundId = optId;
+                btn.onclick = () => submitQuizAnswer(optId);
+                btn.className = 'quiz-opt-btn w-full text-left p-4 rounded-2xl bg-med-900/90 border border-slate-800 hover:border-sky-500/60 hover:bg-med-850 transition-all flex items-center gap-3.5';
+
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-slate-800 text-sky-400 font-mono font-bold text-xs flex items-center justify-center shrink-0">${letters[idx]}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-sm font-semibold text-white truncate">${soundObj.name}</div>
+                        <div class="text-xs text-slate-400 truncate mt-0.5">${soundObj.subtitle}</div>
+                    </div>
+                `;
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function toggleQuizAudio() {
+            const caseData = quizSession.questions[quizSession.currentIndex];
+            if (!caseData) return;
+            const soundObj = LUNG_SOUNDS.find(s => s.id === caseData.soundId);
+
+            if (audioEngine.isPlaying) {
+                audioEngine.stop(true);
+                updateQuizPlayButtonUI(false);
+            } else if (soundObj) {
+                audioEngine.start(soundObj.synthType);
+                updateQuizPlayButtonUI(true);
+            }
+        }
+
+        function updateQuizPlayButtonUI(playing) {
+            const icon = document.getElementById('quiz-play-icon');
+            const text = document.getElementById('quiz-play-text');
+            if (!icon || !text) return;
+
+            if (playing) {
+                icon.className = 'fa-solid fa-stop';
+                text.textContent = 'Dinlemeyi Durdur';
+            } else {
+                icon.className = 'fa-solid fa-play';
+                text.textContent = 'Hastayı Dinle';
+            }
+        }
+
+        function submitQuizAnswer(chosenId) {
+            if (quizSession.answeredCurrent) return;
+            quizSession.answeredCurrent = true;
+
+            const caseData = quizSession.questions[quizSession.currentIndex];
+            const isCorrect = chosenId === caseData.soundId;
+            const correctSound = LUNG_SOUNDS.find(s => s.id === caseData.soundId);
+            const chosenSound = LUNG_SOUNDS.find(s => s.id === chosenId);
+
+            if (isCorrect) {
+                quizSession.correctCount++;
+                quizSession.currentStreak++;
+                if (quizSession.currentStreak > quizSession.maxStreak) {
+                    quizSession.maxStreak = quizSession.currentStreak;
+                }
+            } else {
+                quizSession.currentStreak = 0;
+            }
+
+            quizSession.score = Math.round((quizSession.correctCount / quizSession.totalQuestions) * 100);
+            document.getElementById('quiz-live-score').textContent = quizSession.score;
+            document.getElementById('quiz-score-badge').textContent = `${quizSession.score} Puan`;
+
+            quizSession.history.push({
+                questionNumber: quizSession.currentIndex + 1,
+                poolNumber: caseData.poolNumber,
+                isCorrect,
+                correctSound,
+                chosenSound,
+                story: caseData.story
+            });
+
+            document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+                btn.disabled = true;
+                const sid = btn.dataset.soundId;
+                if (sid === caseData.soundId) {
+                    btn.className = 'quiz-opt-btn w-full text-left p-4 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500 text-white flex items-center gap-3.5';
+                } else if (sid === chosenId && !isCorrect) {
+                    btn.className = 'quiz-opt-btn w-full text-left p-4 rounded-2xl bg-rose-500/15 border-2 border-rose-500 text-white flex items-center gap-3.5';
+                } else {
+                    btn.className = 'quiz-opt-btn w-full text-left p-4 rounded-2xl bg-med-950/60 border border-slate-800/60 opacity-50 flex items-center gap-3.5';
+                }
+            });
+
+            const fbBox = document.getElementById('quiz-feedback-box');
+            const fbIcon = document.getElementById('quiz-feedback-icon');
+            const fbTitle = document.getElementById('quiz-feedback-title');
+            const fbDesc = document.getElementById('quiz-feedback-desc');
+
+            fbBox.classList.remove('hidden');
+            if (isCorrect) {
+                fbBox.className = 'p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-3';
+                fbIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-xl mt-0.5';
+                fbTitle.className = 'font-bold text-sm text-emerald-300';
+                fbTitle.textContent = `Doğru Tanı! (${correctSound.name})`;
+            } else {
+                fbBox.className = 'p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-3';
+                fbIcon.className = 'fa-solid fa-circle-xmark text-rose-400 text-xl mt-0.5';
+                fbTitle.className = 'font-bold text-sm text-rose-300';
+                fbTitle.textContent = `Hatalı Seçim — Doğru Yanıt: ${correctSound.name}`;
+            }
+            fbDesc.textContent = caseData.explanation;
+        }
+
+        function nextQuizQuestion() {
+            if (quizSession.currentIndex < quizSession.totalQuestions - 1) {
+                quizSession.currentIndex++;
+                loadQuizQuestion();
+            } else {
+                finishQuizSession();
+            }
+        }
+
+        function finishQuizSession() {
+            audioEngine.stop(true);
+            updateQuizPlayButtonUI(false);
+            quizSession.active = false;
+            quizSession.finished = true;
+
+            document.getElementById('quiz-active-card').classList.add('hidden');
+            document.getElementById('quiz-result-card').classList.remove('hidden');
+
+            const total = quizSession.totalQuestions;
+            const correct = quizSession.correctCount;
+            const wrong = total - correct;
+            const score = quizSession.score;
+
+            document.getElementById('result-total-score').textContent = score;
+            document.getElementById('result-correct-count').textContent = correct;
+            document.getElementById('result-wrong-count').textContent = wrong;
+            document.getElementById('result-accuracy-pct').textContent = `%${score}`;
+            document.getElementById('result-streak-count').textContent = quizSession.maxStreak;
+
+            let letter = 'FF';
+            let tag = 'Tekrar Önerilir';
+            let summary = 'Temel akciğer seslerini Oskültasyon Laboratuvarında tekrar dinleyerek pratik yapmanız önerilir.';
+            let badgeStyle = 'from-rose-500 to-red-600';
+
+            if (score >= 90) {
+                letter = 'AA';
+                tag = 'Üstün Klinik Başarı';
+                summary = 'Mükemmel! Normal, patolojik ve nadir oskültasyon bulgularını klinik senaryolarla kusursuz eşleştirdiniz.';
+                badgeStyle = 'from-emerald-400 to-teal-500';
+            } else if (score >= 80) {
+                letter = 'BA';
+                tag = 'Çok İyi Düzey';
+                summary = 'Harika performans! Klinik oskültasyon ayırıcı tanısında yüksek doğruluk oranına ulaştınız.';
+                badgeStyle = 'from-sky-400 to-teal-500';
+            } else if (score >= 70) {
+                letter = 'BB';
+                tag = 'İyi Düzey';
+                summary = 'Başarılı bir değerlendirme. Hatalı yanıtladığınız nadir veya ek sesleri laboratuvarda pekiştirebilirsiniz.';
+                badgeStyle = 'from-sky-500 to-indigo-500';
+            } else if (score >= 55) {
+                letter = 'CB';
+                tag = 'Orta Düzey';
+                summary = 'Temel sesleri tanıyorsunuz ancak özellikle sürekli ve kesintili ek seslerin faz ayrımına odaklanmalısınız.';
+                badgeStyle = 'from-amber-400 to-orange-500';
+            }
+
+            const gradeBadge = document.getElementById('result-grade-badge');
+            gradeBadge.className = `w-20 h-20 rounded-2xl bg-gradient-to-br ${badgeStyle} flex flex-col items-center justify-center text-slate-950 shadow-xl shrink-0`;
+            document.getElementById('result-letter-grade').textContent = letter;
+            document.getElementById('result-level-tag').textContent = tag;
+            document.getElementById('result-summary-text').textContent = summary;
+
+            const listEl = document.getElementById('result-breakdown-list');
+            listEl.innerHTML = '';
+
+            quizSession.history.forEach(item => {
+                const row = document.createElement('div');
+                row.className = `p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
+                    item.isCorrect
+                        ? 'bg-emerald-500/5 border-emerald-500/20'
+                        : 'bg-rose-500/5 border-rose-500/25'
+                }`;
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <i class="fa-solid ${item.isCorrect ? 'fa-circle-check text-emerald-400' : 'fa-circle-xmark text-rose-400'}"></i>
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold text-white truncate">
+                                Soru ${item.questionNumber} (Vaka #${String(item.poolNumber).padStart(3, '0')}): ${item.correctSound.name}
+                            </div>
+                            <div class="text-[11px] text-slate-400 truncate">
+                                ${item.isCorrect ? 'Doğru yanıtlandı' : `Sizin seçiminiz: ${item.chosenSound.name}`}
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="reviewSoundInLab('${item.correctSound.id}')" class="px-2.5 py-1.5 rounded-lg bg-med-900 hover:bg-sky-500/20 border border-slate-700 text-[11px] font-medium text-sky-300 shrink-0 transition">
+                        <i class="fa-solid fa-headphones mr-1"></i>Laboratuvarda Dinle
+                    </button>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        function reviewSoundInLab(soundId) {
+            switchMode('lab');
+            selectSound(soundId);
+            if (!audioEngine.isPlaying) {
+                toggleAudio();
+            }
+        }
+
+        /**
+         * 8. CANLI FONOPNÖMOGRAM (OSİLOSKOP) GÖRSELLEŞTİRME DÖNGÜSÜ
+         */
+        function startWaveformLoop() {
+            const labCanvas = document.getElementById('waveform-canvas');
+            const quizCanvas = document.getElementById('quiz-waveform-canvas');
+
+            function drawCanvas(canvas, phaseEl, primaryColor, rgbGlow) {
+                if (!canvas || canvas.offsetParent === null) return;
+                const dpr = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+                    canvas.width = Math.floor(rect.width * dpr);
+                    canvas.height = Math.floor(rect.height * dpr);
+                }
+
+                const ctx = canvas.getContext('2d');
+                const w = canvas.width;
+                const h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                // Medikal Monitör Arka Plan Izgarası (Dikey & Yatay)
+                const gridStep = 24 * dpr;
+                ctx.strokeStyle = currentTheme === 'light' ? 'rgba(148, 163, 184, 0.22)' : 'rgba(56, 189, 248, 0.07)';
+                ctx.lineWidth = 1 * dpr;
+                for (let gx = 0; gx < w; gx += gridStep) {
+                    ctx.beginPath();
+                    ctx.moveTo(gx, 0);
+                    ctx.lineTo(gx, h);
+                    ctx.stroke();
+                }
+                for (let gy = gridStep; gy < h; gy += gridStep) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, gy);
+                    ctx.lineTo(w, gy);
+                    ctx.stroke();
+                }
+
+                // Merkez İzoelektrik Referans Hattı
+                ctx.strokeStyle = currentTheme === 'light' ? 'rgba(100, 116, 139, 0.4)' : 'rgba(148, 163, 184, 0.22)';
+                ctx.setLineDash([4 * dpr, 4 * dpr]);
+                ctx.beginPath();
+                ctx.moveTo(0, h / 2);
+                ctx.lineTo(w, h / 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                const phaseText = audioEngine.getCurrentPhaseText();
+                if (phaseEl) {
+                    phaseEl.textContent = phaseText;
+                }
+
+                const activeColor = phaseText.includes('İNSPİRYUM') ? '#38bdf8'
+                    : (phaseText.includes('EKSPİRYUM') ? '#2dd4bf' : primaryColor);
+
+                ctx.save();
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+
+                if (audioEngine.isPlaying && audioEngine.analyser) {
+                    const bufferLen = audioEngine.analyser.frequencyBinCount;
+                    const dataArray = new Uint8Array(bufferLen);
+                    audioEngine.analyser.getByteTimeDomainData(dataArray);
+
+                    const sliceWidth = w / (bufferLen - 1);
+                    const points = [];
+                    for (let i = 0; i < bufferLen; i++) {
+                        // Görsel genliği netleştirmek için 1.65x ölçekleme
+                        const normalized = (dataArray[i] - 128.0) / 128.0;
+                        const amplified = Math.max(-0.92, Math.min(0.92, normalized * 1.65));
+                        const y = (h / 2) + amplified * (h * 0.44);
+                        points.push({ x: i * sliceWidth, y });
+                    }
+
+                    // Alt Gradyan Dolgusu
+                    const grad = ctx.createLinearGradient(0, 0, 0, h);
+                    grad.addColorStop(0, `rgba(${rgbGlow}, 0.28)`);
+                    grad.addColorStop(0.5, `rgba(${rgbGlow}, 0.04)`);
+                    grad.addColorStop(1, `rgba(${rgbGlow}, 0.28)`);
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, h / 2);
+                    points.forEach(pt => ctx.lineTo(pt.x, pt.y));
+                    ctx.lineTo(w, h / 2);
+                    ctx.closePath();
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    // Neon Parlama Efektli Dalga Çizgisi
+                    ctx.shadowColor = activeColor;
+                    ctx.shadowBlur = 10 * dpr;
+                    ctx.strokeStyle = activeColor;
+                    ctx.lineWidth = 2.2 * dpr;
+
+                    ctx.beginPath();
+                    points.forEach((pt, idx) => {
+                        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                        else ctx.lineTo(pt.x, pt.y);
+                    });
+                    ctx.stroke();
+
+                    // Canlı İmleç Noktası
+                    const lastPt = points[points.length - 1];
+                    if (lastPt) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(lastPt.x - 2 * dpr, lastPt.y, 3 * dpr, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                } else {
+                    ctx.strokeStyle = currentTheme === 'light' ? '#94a3b8' : '#475569';
+                    ctx.lineWidth = 1.8 * dpr;
+                    ctx.beginPath();
+                    ctx.moveTo(0, h / 2);
+                    ctx.lineTo(w, h / 2);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            function renderFrame() {
+                drawCanvas(labCanvas, document.getElementById('breath-phase-label'), '#38bdf8', '56, 189, 248');
+                drawCanvas(quizCanvas, document.getElementById('quiz-breath-phase'), '#10b981', '16, 185, 129');
+                requestAnimationFrame(renderFrame);
+            }
+
+            requestAnimationFrame(renderFrame);
+        }
+
+        /**
+         * 9. SAYFA YÜKLENİNCE UYGULAMAYI BAŞLAT
+         */
+        function initApp() {
+            renderSoundList('');
+            selectSound('vesicular');
+            setTorsoView('anterior', true);
+            startWaveformLoop();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
