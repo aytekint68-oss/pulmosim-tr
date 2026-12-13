@@ -1,4 +1,4 @@
-# 🩺 PulmoSim TR — Akciğer Sesleri Oskültasyon Simülatörü (`v1.0`)
+# 🩺 PulmoSim TR — Akciğer Sesleri Oskültasyon Simülatörü (`v1.1`)
 
 [![Versiyon](https://img.shields.io/badge/Versiyon-1.0-10b981?style=for-the-badge)](https://github.com)
 [![Lisans](https://img.shields.io/badge/Eğitim_Lisansı-Açık_Kaynak-38bdf8?style=for-the-badge)](https://github.com)
@@ -6,7 +6,7 @@
 [![Terminoloji](https://img.shields.io/badge/Standart-ATS_%2F_ERS_Semiyoloji-6366f1?style=for-the-badge)](https://github.com)
 
 **Hazırlayan ve Geliştiren:** Aytekin Topçu  
-**Versiyon:** 1.0
+**Versiyon:** 1.1
 
 ---
 
@@ -115,4 +115,4 @@ Bu uygulama yalnızca **tıp eğitimi ve fizik muayene semiyolojisi pratiği** a
 ## 👨‍💻 Geliştirici Bilgisi
 
 * **Hazırlayan ve Geliştiren:** Aytekin Topçu
-* **Sürüm:** `v1.0`
+* **Sürüm:** `v1.1`
