@@ -421,7 +421,7 @@
                     <div class="rounded-lg border p-3 mb-3" style="background-color: #060b16; border-color: var(--border-color);">
                         <div class="flex items-center justify-between text-[10px] mono text-slate-400 mb-1">
                             <span>OSKÜLTASYON MONİTÖRÜ (KÖR MOD)</span>
-                            <span id="quiz-audio-status" class="text-slate-400">DINLEMEYE HAZIR</span>
+                            <span id="quiz-audio-status" class="text-slate-400">DİNLEMEYE HAZIR</span>
                         </div>
                         <canvas id="quiz-waveform-canvas" class="w-full h-16 block"></canvas>
                     </div>
@@ -811,7 +811,7 @@ const AUSCULTATION_SPOTS = {
  */
 const BASE_CLINICAL_SCENARIOS = [
     { soundId: 'vesicular', spot: 'Sağ ve Sol Akciğer Bazalleri (Midaksiller)', vitals: 'TA: 118/76 mmHg • Nabız: 72/dk • SpO₂: %99 • SS: 14/dk', text: '24 yaşında erkek hasta, işe giriş periyodik sağlık muayenesi için başvuruyor. Sigara öyküsü yok, aktif şikayeti bulunmuyor.' },
-    { soundId: 'vesicular', spot: ' Bilateral İnfraskapuler Bazal Odaklar', vitals: 'TA: 122/78 mmHg • Nabız: 68/dk • SpO₂: %98 • SS: 15/dk', text: '31 yaşında kadın hasta, maraton koşusu öncesi genel kardiyopulmoner değerlendirme amacıyla polikliniğe başvuruyor.' },
+    { soundId: 'vesicular', spot: 'Bilateral İnfraskapuler Bazal Odaklar', vitals: 'TA: 122/78 mmHg • Nabız: 68/dk • SpO₂: %98 • SS: 15/dk', text: '31 yaşında kadın hasta, maraton koşusu öncesi genel kardiyopulmoner değerlendirme amacıyla polikliniğe başvuruyor.' },
     { soundId: 'vesicular', spot: 'Ön ve Arka Periferik Akciğer Alanları', vitals: 'TA: 114/70 mmHg • Nabız: 76/dk • SpO₂: %99 • SS: 16/dk', text: '19 yaşında tıp fakültesi öğrencisi, fizik muayene pratiği sırasında sağlıklı kontrol olgusu olarak oskülte ediliyor.' },
     { soundId: 'bronchovesicular', spot: '1.–2. İnterkostal Aralık ve İnterkapuler Bölge', vitals: 'TA: 120/80 mmHg • Nabız: 74/dk • SpO₂: %98 • SS: 16/dk', text: '28 yaşında sağlıklı kadın hastada santral hava yolları komşuluğunda, inspiryum ve ekspiryum süreleri eşit normal solunum sesi dinleniyor.' },
     { soundId: 'bronchovesicular', spot: 'Skapulalar Arası İnterkapuler Hat (T3–T5)', vitals: 'TA: 126/82 mmHg • Nabız: 78/dk • SpO₂: %97 • SS: 16/dk', text: '35 yaşında erkek hasta rutin kontrol muayenesinde T4 düzeyinde interkapuler alandan oskülte ediliyor. Fizik muayene doğal.' },
@@ -1079,10 +1079,13 @@ class LungSoundSynthesizer {
             this.playWhisperSyllable(now + 0.08 + step * 2, step * 0.85, 1280);
         }
         else if (type === 'pleural_rub') {
-            const inspDur = cycleDuration * 0.42;
+            const inspDur = cycleDuration * 0.44;
             const expDur = cycleDuration * 0.42;
-            this.playPleuralRub(now + 0.06, inspDur * 0.82, 0.75);
-            this.playPleuralRub(now + inspDur + 0.08, expDur * 0.82, 0.70);
+            // Bifazik ("to-and-fro") yüzey sürtünmesi: inspiryum ve hemen ardından ekspiryumda kuru deri / taze kuru kar sürtünmesi
+            this.playFilteredAir(now, inspDur, 195, 1.0, 0.45);
+            this.playPleuralRub(now + inspDur * 0.14, inspDur * 0.80, 1.25);
+            this.playFilteredAir(now + inspDur + 0.03, expDur, 175, 1.0, 0.38);
+            this.playPleuralRub(now + inspDur + 0.06, expDur * 0.78, 1.15);
         }
         else if (type === 'hamman') {
             const beatInterval = 0.78;
@@ -1396,31 +1399,51 @@ class LungSoundSynthesizer {
     }
 
     playPleuralRub(startTime, duration, level) {
-        const pulses = 7;
-        const step = duration / pulses;
-        for (let i = 0; i < pulses; i++) {
-            const t = startTime + i * step;
-            const d = step * 0.72;
-            const buffer = this.createNoiseBuffer(d, false);
+        // Stick-slip (tutunma-kayma) sürtünme mekaniği:
+        // Müzikal ton/osilatör kullanmadan, birbirine örtüşen alçak frekanslı (140-360 Hz) pürüzlü yüzey sürtünmesi darbeleriyle
+        // taze kuru karda yürüme veya iki kuru deri parçasının birbirine sürtünmesi ("kırt-kırt") dokusu üretir.
+        const slipSegments = 9;
+        const stepDur = duration / slipSegments;
+
+        for (let i = 0; i < slipSegments; i++) {
+            const progress = i / slipSegments;
+            const t = startTime + i * stepDur;
+            const segDur = stepDur * 1.28; // Örtüşen sürekli ama pürüzlü sürtünme dokusu
+
+            const buf = this.createNoiseBuffer(segDur + 0.02, true);
             const src = this.trackNode(this.ctx.createBufferSource());
-            src.buffer = buffer;
+            src.buffer = buf;
 
-            const filter = this.ctx.createBiquadFilter();
-            filter.type = 'bandpass';
-            filter.frequency.value = 340 + (i % 2) * 85;
-            filter.Q.value = 4.2;
+            // Düşük-orta frekanslı kuru deri / kar sıkışma rezonansı (140 - 360 Hz)
+            const bp1 = this.ctx.createBiquadFilter();
+            bp1.type = 'bandpass';
+            bp1.frequency.value = 175 + Math.sin(progress * Math.PI) * 95 + (Math.random() * 35);
+            bp1.Q.value = 2.4;
 
-            const gain = this.ctx.createGain();
-            gain.gain.setValueAtTime(0.001, t);
-            gain.gain.linearRampToValueAtTime(level, t + d * 0.3);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + d);
+            const bp2 = this.ctx.createBiquadFilter();
+            bp2.type = 'bandpass';
+            bp2.frequency.value = 310 + (Math.random() * 50);
+            bp2.Q.value = 1.9;
 
-            src.connect(filter);
-            filter.connect(gain);
-            gain.connect(this.masterGain);
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 420;
+
+            const envShape = Math.sin(progress * Math.PI);
+            const segGain = this.ctx.createGain();
+            segGain.gain.setValueAtTime(0.001, t);
+            segGain.gain.linearRampToValueAtTime(level * (0.45 + envShape * 0.85), t + segDur * 0.35);
+            segGain.gain.exponentialRampToValueAtTime(0.001, t + segDur);
+
+            src.connect(bp1);
+            src.connect(bp2);
+            bp1.connect(lp);
+            bp2.connect(lp);
+            lp.connect(segGain);
+            segGain.connect(this.masterGain);
 
             src.start(t);
-            src.stop(t + d);
+            src.stop(t + segDur);
         }
     }
 
