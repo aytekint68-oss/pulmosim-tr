@@ -1079,13 +1079,14 @@ class LungSoundSynthesizer {
             this.playWhisperSyllable(now + 0.08 + step * 2, step * 0.85, 1280);
         }
         else if (type === 'pleural_rub') {
-            const inspDur = cycleDuration * 0.44;
+            const inspDur = cycleDuration * 0.46;
             const expDur = cycleDuration * 0.42;
-            // Bifazik ("to-and-fro") yüzey sürtünmesi: inspiryum ve hemen ardından ekspiryumda kuru deri / taze kuru kar sürtünmesi
-            this.playFilteredAir(now, inspDur, 195, 1.0, 0.45);
-            this.playPleuralRub(now + inspDur * 0.14, inspDur * 0.80, 1.25);
-            this.playFilteredAir(now + inspDur + 0.03, expDur, 175, 1.0, 0.38);
-            this.playPleuralRub(now + inspDur + 0.06, expDur * 0.78, 1.15);
+            // Paylaşılan gerçek oskültasyon kaydındaki karakteristik yapı:
+            // İnspiryum ortası-sonunda belirginleşen, ekspiryum başında yansıyan derin, tok (90-240 Hz) kuru sürtünme ve esneme sesleri
+            this.playFilteredAir(now, inspDur, 160, 0.9, 0.35);
+            this.playPleuralRub(now + inspDur * 0.18, inspDur * 0.78, 1.35, true);
+            this.playFilteredAir(now + inspDur + 0.03, expDur, 145, 0.9, 0.30);
+            this.playPleuralRub(now + inspDur + 0.05, expDur * 0.65, 1.05, false);
         }
         else if (type === 'hamman') {
             const beatInterval = 0.78;
@@ -1398,52 +1399,63 @@ class LungSoundSynthesizer {
         }
     }
 
-    playPleuralRub(startTime, duration, level) {
-        // Stick-slip (tutunma-kayma) sürtünme mekaniği:
-        // Müzikal ton/osilatör kullanmadan, birbirine örtüşen alçak frekanslı (140-360 Hz) pürüzlü yüzey sürtünmesi darbeleriyle
-        // taze kuru karda yürüme veya iki kuru deri parçasının birbirine sürtünmesi ("kırt-kırt") dokusu üretir.
-        const slipSegments = 9;
-        const stepDur = duration / slipSegments;
+    playPleuralRub(startTime, duration, level, isInspiratory = true) {
+        // Gerçek plevral frotman kaydı akustik modeli:
+        // Düşük frekanslı (95 - 240 Hz), tok, kuru deri / kösele esnemesi ve yapışık plevra yapraklarının
+        // nefes hareketiyle birbirine tutunup kaymasıyla (stick-slip) oluşan ardışık derin sürtünme darbeleri.
+        const pulses = isInspiratory ? 6 : 4;
+        const step = duration / pulses;
 
-        for (let i = 0; i < slipSegments; i++) {
-            const progress = i / slipSegments;
-            const t = startTime + i * stepDur;
-            const segDur = stepDur * 1.28; // Örtüşen sürekli ama pürüzlü sürtünme dokusu
+        for (let i = 0; i < pulses; i++) {
+            const progress = i / pulses;
+            // Hafif düzensiz doğal solunum ritmi sapması
+            const t = startTime + i * step + (Math.random() * 0.012);
+            const pulseDur = step * 1.18;
 
-            const buf = this.createNoiseBuffer(segDur + 0.02, true);
+            const buf = this.createNoiseBuffer(pulseDur + 0.02, true);
             const src = this.trackNode(this.ctx.createBufferSource());
             src.buffer = buf;
 
-            // Düşük-orta frekanslı kuru deri / kar sıkışma rezonansı (140 - 360 Hz)
-            const bp1 = this.ctx.createBiquadFilter();
-            bp1.type = 'bandpass';
-            bp1.frequency.value = 175 + Math.sin(progress * Math.PI) * 95 + (Math.random() * 35);
-            bp1.Q.value = 2.4;
+            // Göğüs duvarı ve plevra rezonansı (tok, boğuk, derin sürtünme gövdesi: 105 - 185 Hz)
+            const bodyFilter = this.ctx.createBiquadFilter();
+            bodyFilter.type = 'bandpass';
+            const pitchSweep = isInspiratory
+                ? (115 + progress * 65)   // İnspiryumda plevra gerildikçe hafif yükselen tok sürtünme
+                : (165 - progress * 55);  // Ekspiryumda gevşerken alçalan yansıma
+            bodyFilter.frequency.setValueAtTime(pitchSweep, t);
+            bodyFilter.frequency.linearRampToValueAtTime(pitchSweep * 1.12, t + pulseDur * 0.5);
+            bodyFilter.Q.value = 3.2;
 
-            const bp2 = this.ctx.createBiquadFilter();
-            bp2.type = 'bandpass';
-            bp2.frequency.value = 310 + (Math.random() * 50);
-            bp2.Q.value = 1.9;
+            // Pürüzlü fibrin yüzeyi dokusu (210 - 280 Hz ikincil sürtünme)
+            const textureFilter = this.ctx.createBiquadFilter();
+            textureFilter.type = 'bandpass';
+            textureFilter.frequency.value = 235 + (Math.random() * 35);
+            textureFilter.Q.value = 2.6;
 
-            const lp = this.ctx.createBiquadFilter();
-            lp.type = 'lowpass';
-            lp.frequency.value = 420;
+            // Tiz elektronik hışırtıları kesen alçak geçiren filtre
+            const lowPass = this.ctx.createBiquadFilter();
+            lowPass.type = 'lowpass';
+            lowPass.frequency.value = 310;
 
-            const envShape = Math.sin(progress * Math.PI);
-            const segGain = this.ctx.createGain();
-            segGain.gain.setValueAtTime(0.001, t);
-            segGain.gain.linearRampToValueAtTime(level * (0.45 + envShape * 0.85), t + segDur * 0.35);
-            segGain.gain.exponentialRampToValueAtTime(0.001, t + segDur);
+            // İnspiryum ortası-sonuna doğru güçlenen doğal zarf
+            const envelopeCurve = isInspiratory
+                ? (0.45 + Math.sin(progress * Math.PI * 0.85) * 0.85)
+                : (0.85 - progress * 0.45);
 
-            src.connect(bp1);
-            src.connect(bp2);
-            bp1.connect(lp);
-            bp2.connect(lp);
-            lp.connect(segGain);
-            segGain.connect(this.masterGain);
+            const pulseGain = this.ctx.createGain();
+            pulseGain.gain.setValueAtTime(0.001, t);
+            pulseGain.gain.linearRampToValueAtTime(level * envelopeCurve, t + pulseDur * 0.28);
+            pulseGain.gain.exponentialRampToValueAtTime(0.001, t + pulseDur);
+
+            src.connect(bodyFilter);
+            src.connect(textureFilter);
+            bodyFilter.connect(lowPass);
+            textureFilter.connect(lowPass);
+            lowPass.connect(pulseGain);
+            pulseGain.connect(this.masterGain);
 
             src.start(t);
-            src.stop(t + segDur);
+            src.stop(t + pulseDur);
         }
     }
 
