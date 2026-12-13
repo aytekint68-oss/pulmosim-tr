@@ -112,7 +112,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-lg font-bold tracking-tight theme-text-primary">PulmoSim <span class="text-sky-500">TR</span></h1>
-                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-500 border border-sky-500/30">v1.0 • 18 Ses & 105 Vaka</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-500 border border-sky-500/30">v1.1 • 18 Ses & 105 Vaka</span>
                     </div>
                     <p class="text-xs theme-text-secondary">Akciğer Sesleri Oskültasyon Simülatörü & Klinik Eğitim Platformu</p>
                 </div>
@@ -261,7 +261,7 @@
             <div class="flex items-center justify-between mb-3">
                 <div>
                     <h3 class="text-sm font-bold theme-text-primary">Anatomik Oskültasyon Odağı</h3>
-                    <p class="text-xs theme-text-secondary">Dinlemek istediğiniz göğüs odağını seçin</p>
+                    <p class="text-xs theme-text-secondary">Farklı odaklara tıklayarak parankim sönümlemesini test edin</p>
                 </div>
                 <div class="flex theme-sub p-1 rounded-lg border text-xs">
                     <button id="view-ant-btn" onclick="setChestView('anterior')" class="px-2.5 py-1 rounded-md bg-sky-600 text-white font-medium">Ön (Anterior)</button>
@@ -302,19 +302,27 @@
 
                 <!-- Lejant -->
                 <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] theme-text-secondary theme-card px-2.5 py-1.5 rounded-lg border">
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Tipik Odak</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Tipik Odak (%100)</span>
                     <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> Seçili Stetoskop</span>
                 </div>
             </div>
 
-            <!-- Seçili Odak Bilgisi -->
+            <!-- Seçili Odak ve Akustik İletim Bilgisi -->
             <div class="mt-4 theme-sub border rounded-xl p-3.5">
                 <div class="flex items-center justify-between mb-1">
                     <span class="text-[11px] uppercase tracking-wider theme-text-muted font-semibold">Seçili Oskültasyon Odağı</span>
                     <span id="spot-zone-badge" class="text-[11px] font-medium text-sky-500">Sağ Bazal</span>
                 </div>
                 <div id="spot-title" class="text-sm font-bold theme-text-primary mb-1">Sağ Akciğer Bazali (Midaksiller / 6. İKA)</div>
-                <p id="spot-desc" class="text-xs theme-text-secondary leading-relaxed">Periferik alveoler ventilasyonun en yoğun olduğu bölgedir.</p>
+                <p id="spot-desc" class="text-xs theme-text-secondary leading-relaxed mb-2.5">Periferik alveoler ventilasyonun en yoğun olduğu bölgedir.</p>
+
+                <!-- Dinamik Akustik İletim Göstergesi -->
+                <div class="pt-2.5 border-t flex items-center justify-between text-[11px]" style="border-color: var(--border-color);">
+                    <span class="theme-text-muted font-medium"><i class="fa-solid fa-wave-square mr-1 text-sky-500"></i>Parankim Ses İletimi:</span>
+                    <span id="acoustic-attenuation-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-semibold mono">
+                        %100 (Tipik Odak • Tam Frekans)
+                    </span>
+                </div>
             </div>
         </aside>
     </main>
@@ -509,7 +517,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <span>Hazırlayan ve Geliştiren: <strong class="theme-text-primary">Aytekin Topçu</strong></span>
-                <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-500 font-semibold mono text-[11px]">Versiyon 1.0</span>
+                <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-500 font-semibold mono text-[11px]">Versiyon 1.1</span>
             </div>
         </div>
     </footer>
@@ -783,7 +791,7 @@ const LUNG_SOUNDS = [
 ];
 
 /**
- * 2. ANATOMİK OSKÜLTASYON NOKTALARI
+ * 2. ANATOMİK OSKÜLTASYON NOKTALARI (2B DİKEY KOORDİNATLARLA)
  */
 const AUSCULTATION_SPOTS = {
     anterior: [
@@ -875,17 +883,22 @@ const QUIZ_CASES = (() => {
 })();
 
 /**
- * 4. GERÇEK ZAMANLI WEB AUDIO API AKCİĞER SESİ SENTEZLEYİCİ (ANINDA DURDURMALI)
+ * 4. GERÇEK ZAMANLI WEB AUDIO API AKCİĞER SESİ SENTEZLEYİCİ
+ *    (v1.1: PARANKİM MESAFE SÖNÜMLEME & ALÇAK GEÇİREN FİLTRE DESTEKLİ)
  */
 class LungSoundSynthesizer {
     constructor() {
         this.ctx = null;
         this.masterGain = null;
+        this.spatialGain = null;
+        this.parenchymaFilter = null;
         this.analyser = null;
         this.isPlaying = false;
         this.currentSoundType = 'vesicular';
         this.respRate = 16;
         this.volume = 0.8;
+        this.spatialAttenuation = 1.0;
+        this.spatialCutoff = 20000;
         this.loopTimer = null;
         this.cycleStartTime = 0;
         this.currentPhaseText = 'BEKLEMEDE';
@@ -896,18 +909,41 @@ class LungSoundSynthesizer {
         if (!this.ctx) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             this.ctx = new AudioCtx();
+
             this.masterGain = this.ctx.createGain();
             this.masterGain.gain.value = this.volume;
+
+            // Parankim doku sönümleme filtresi (odaktan uzaklaştıkça tiz frekansları doğal olarak yumuşatır)
+            this.parenchymaFilter = this.ctx.createBiquadFilter();
+            this.parenchymaFilter.type = 'lowpass';
+            this.parenchymaFilter.frequency.value = this.spatialCutoff;
+            this.parenchymaFilter.Q.value = 0.7;
+
+            // Anatomik mesafe zayıflama kazancı
+            this.spatialGain = this.ctx.createGain();
+            this.spatialGain.gain.value = this.spatialAttenuation;
 
             this.analyser = this.ctx.createAnalyser();
             this.analyser.fftSize = 1024;
             this.analyser.smoothingTimeConstant = 0.82;
 
-            this.masterGain.connect(this.analyser);
+            this.masterGain.connect(this.parenchymaFilter);
+            this.parenchymaFilter.connect(this.spatialGain);
+            this.spatialGain.connect(this.analyser);
             this.analyser.connect(this.ctx.destination);
         }
         if (this.ctx.state === 'suspended') {
             this.ctx.resume();
+        }
+    }
+
+    setSpatialTransmission(gainRatio, cutoffFreq) {
+        this.spatialAttenuation = gainRatio;
+        this.spatialCutoff = cutoffFreq;
+        if (this.ctx && this.spatialGain && this.parenchymaFilter) {
+            const now = this.ctx.currentTime;
+            this.spatialGain.gain.setTargetAtTime(gainRatio, now, 0.04);
+            this.parenchymaFilter.frequency.setTargetAtTime(cutoffFreq, now, 0.04);
         }
     }
 
@@ -1081,8 +1117,6 @@ class LungSoundSynthesizer {
         else if (type === 'pleural_rub') {
             const inspDur = cycleDuration * 0.46;
             const expDur = cycleDuration * 0.42;
-            // Paylaşılan gerçek oskültasyon kaydındaki karakteristik yapı:
-            // İnspiryum ortası-sonunda belirginleşen, ekspiryum başında yansıyan derin, tok (90-240 Hz) kuru sürtünme ve esneme sesleri
             this.playFilteredAir(now, inspDur, 160, 0.9, 0.35);
             this.playPleuralRub(now + inspDur * 0.18, inspDur * 0.78, 1.35, true);
             this.playFilteredAir(now + inspDur + 0.03, expDur, 145, 0.9, 0.30);
@@ -1400,15 +1434,11 @@ class LungSoundSynthesizer {
     }
 
     playPleuralRub(startTime, duration, level, isInspiratory = true) {
-        // Gerçek plevral frotman kaydı akustik modeli:
-        // Düşük frekanslı (95 - 240 Hz), tok, kuru deri / kösele esnemesi ve yapışık plevra yapraklarının
-        // nefes hareketiyle birbirine tutunup kaymasıyla (stick-slip) oluşan ardışık derin sürtünme darbeleri.
         const pulses = isInspiratory ? 6 : 4;
         const step = duration / pulses;
 
         for (let i = 0; i < pulses; i++) {
             const progress = i / pulses;
-            // Hafif düzensiz doğal solunum ritmi sapması
             const t = startTime + i * step + (Math.random() * 0.012);
             const pulseDur = step * 1.18;
 
@@ -1416,28 +1446,24 @@ class LungSoundSynthesizer {
             const src = this.trackNode(this.ctx.createBufferSource());
             src.buffer = buf;
 
-            // Göğüs duvarı ve plevra rezonansı (tok, boğuk, derin sürtünme gövdesi: 105 - 185 Hz)
             const bodyFilter = this.ctx.createBiquadFilter();
             bodyFilter.type = 'bandpass';
             const pitchSweep = isInspiratory
-                ? (115 + progress * 65)   // İnspiryumda plevra gerildikçe hafif yükselen tok sürtünme
-                : (165 - progress * 55);  // Ekspiryumda gevşerken alçalan yansıma
+                ? (115 + progress * 65)
+                : (165 - progress * 55);
             bodyFilter.frequency.setValueAtTime(pitchSweep, t);
             bodyFilter.frequency.linearRampToValueAtTime(pitchSweep * 1.12, t + pulseDur * 0.5);
             bodyFilter.Q.value = 3.2;
 
-            // Pürüzlü fibrin yüzeyi dokusu (210 - 280 Hz ikincil sürtünme)
             const textureFilter = this.ctx.createBiquadFilter();
             textureFilter.type = 'bandpass';
             textureFilter.frequency.value = 235 + (Math.random() * 35);
             textureFilter.Q.value = 2.6;
 
-            // Tiz elektronik hışırtıları kesen alçak geçiren filtre
             const lowPass = this.ctx.createBiquadFilter();
             lowPass.type = 'lowpass';
             lowPass.frequency.value = 310;
 
-            // İnspiryum ortası-sonuna doğru güçlenen doğal zarf
             const envelopeCurve = isInspiratory
                 ? (0.45 + Math.sin(progress * Math.PI * 0.85) * 0.85)
                 : (0.85 - progress * 0.45);
@@ -1711,7 +1737,7 @@ function selectSound(soundId, autoPlay = false) {
         }
         selectChestSpot(firstSpot);
     } else {
-        renderChestPoints();
+        selectChestSpot(selectedSpotId);
     }
 
     if (synth.isPlaying || autoPlay) {
@@ -1761,8 +1787,69 @@ function updateVolume(val) {
 }
 
 /**
- * 6. GÖĞÜS HARİTASI KONTROLLERİ (SABİT ODAK GÖSTERGESİ)
+ * 6. GÖĞÜS HARİTASI VE PARANKİM AKUSTİK SÖNÜMLEME MOTORU (v1.1)
  */
+function calculateSpotAcousticTransmission(spotId) {
+    if (currentMode === 'quiz') {
+        return { gainRatio: 1.0, cutoff: 20000, pct: 100, label: '%100 (Sınav Odağı)', badgeStyle: 'bg-emerald-500/15 text-emerald-500' };
+    }
+
+    const sound = LUNG_SOUNDS.find(s => s.id === selectedSoundId);
+    if (!sound || !sound.recommendedSpots || sound.recommendedSpots.length === 0) {
+        return { gainRatio: 1.0, cutoff: 20000, pct: 100, label: '%100 (Tam Frekans)', badgeStyle: 'bg-emerald-500/15 text-emerald-500' };
+    }
+
+    if (sound.recommendedSpots.includes(spotId)) {
+        return {
+            gainRatio: 1.0,
+            cutoff: 20000,
+            pct: 100,
+            label: '%100 (Tipik Odak • Tam Frekans)',
+            badgeStyle: 'bg-emerald-500/15 text-emerald-500'
+        };
+    }
+
+    const allSpots = [...AUSCULTATION_SPOTS.anterior, ...AUSCULTATION_SPOTS.posterior];
+    const currentSpot = allSpots.find(s => s.id === spotId);
+    if (!currentSpot) {
+        return { gainRatio: 1.0, cutoff: 20000, pct: 100, label: '%100', badgeStyle: 'bg-emerald-500/15 text-emerald-500' };
+    }
+
+    // En yakın tipik odağa olan dikey anatomik mesafeyi (|Δy|) hesapla
+    let minVerticalDist = 999;
+    sound.recommendedSpots.forEach(recId => {
+        const recSpot = allSpots.find(s => s.id === recId);
+        if (recSpot) {
+            const dy = Math.abs(currentSpot.y - recSpot.y);
+            if (dy < minVerticalDist) minVerticalDist = dy;
+        }
+    });
+
+    // Mesafe arttıkça (0 -> 206 px) parankim dokusu sesi zayıflatır ve tiz frekansları filtreler
+    const normDist = Math.min(1, minVerticalDist / 200);
+    const gainRatio = Math.max(0.28, 0.85 - normDist * 0.55);
+    const cutoff = Math.round(Math.max(380, 2600 - normDist * 2150));
+    const pct = Math.round(gainRatio * 100);
+
+    if (pct >= 65) {
+        return {
+            gainRatio,
+            cutoff,
+            pct,
+            label: `%${pct} (Komşu Zon • ${cutoff} Hz LP)`,
+            badgeStyle: 'bg-amber-500/15 text-amber-500'
+        };
+    } else {
+        return {
+            gainRatio,
+            cutoff,
+            pct,
+            label: `%${pct} (Uzak Odak • ${cutoff} Hz Boğuk)`,
+            badgeStyle: 'bg-rose-500/15 text-rose-500'
+        };
+    }
+}
+
 function setChestView(view, autoSelectFirst = true) {
     currentChestView = view;
     const antBtn = document.getElementById('view-ant-btn');
@@ -1799,6 +1886,17 @@ function selectChestSpot(spotId) {
         document.getElementById('spot-title').textContent = spot.title;
         document.getElementById('spot-desc').textContent = spot.desc;
     }
+
+    // Parankim mesafe sönümlemesini ses motoruna ve UI rozetine uygula
+    const trans = calculateSpotAcousticTransmission(spotId);
+    synth.setSpatialTransmission(trans.gainRatio, trans.cutoff);
+
+    const attBadge = document.getElementById('acoustic-attenuation-badge');
+    if (attBadge) {
+        attBadge.className = `px-2 py-0.5 rounded font-semibold mono ${trans.badgeStyle}`;
+        attBadge.textContent = trans.label;
+    }
+
     renderChestPoints();
 }
 
@@ -2029,11 +2127,13 @@ function switchMode(mode) {
         quizView.classList.add('hidden');
         tabLab.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all bg-sky-600 text-white shadow';
         tabQuiz.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all theme-text-secondary hover:text-sky-500';
+        selectChestSpot(selectedSpotId);
     } else {
         labView.classList.add('hidden');
         quizView.classList.remove('hidden');
         tabQuiz.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all bg-sky-600 text-white shadow';
         tabLab.className = 'px-3.5 py-2 rounded-lg text-sm font-medium transition-all theme-text-secondary hover:text-sky-500';
+        synth.setSpatialTransmission(1.0, 20000);
         resetQuizToSetup();
     }
 }
@@ -2049,6 +2149,7 @@ function resetQuizToSetup() {
 function startQuiz(numQuestions) {
     synth.stop();
     updateQuizPlayBtn(false);
+    synth.setSpatialTransmission(1.0, 20000);
 
     const shuffledPool = [...QUIZ_CASES].sort(() => Math.random() - 0.5);
     const chosen = shuffledPool.slice(0, numQuestions);
@@ -2130,6 +2231,7 @@ function toggleQuizAudio() {
     } else {
         const currentCase = quizState.selectedCases[quizState.currentIndex];
         const sound = LUNG_SOUNDS.find(s => s.id === currentCase.soundId);
+        synth.setSpatialTransmission(1.0, 20000);
         synth.start(sound.synthType);
         updateQuizPlayBtn(true);
     }
